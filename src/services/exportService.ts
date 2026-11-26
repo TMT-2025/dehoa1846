@@ -488,11 +488,11 @@ export const downloadMatrixAndSpecDoc = async (matrixData: MatrixData, customSpe
 
   const matrixHeaderRow3 = new TableRow({
     children: [
-      cell("B", { bold: true }), cell("H", { bold: true }), cell("V", { bold: true }),
-      cell("B", { bold: true }), cell("H", { bold: true }), cell("V", { bold: true }),
-      cell("B", { bold: true }), cell("H", { bold: true }), cell("V", { bold: true }),
+      cell("B", { bold: true, shading: SHADING_P1 }), cell("H", { bold: true, shading: SHADING_P1 }), cell("V", { bold: true, shading: SHADING_P1 }),
+      cell("B", { bold: true, shading: SHADING_P2 }), cell("H", { bold: true, shading: SHADING_P2 }), cell("V", { bold: true, shading: SHADING_P2 }),
+      cell("B", { bold: true, shading: SHADING_P3 }), cell("H", { bold: true, shading: SHADING_P3 }), cell("V", { bold: true, shading: SHADING_P3 }),
       ...(hasEssay ? [
-        cell("B", { bold: true }), cell("H", { bold: true }), cell("V", { bold: true })
+        cell("B", { bold: true, shading: SHADING_P4 }), cell("H", { bold: true, shading: SHADING_P4 }), cell("V", { bold: true, shading: SHADING_P4 })
       ] : [])
     ]
   });
@@ -737,11 +737,11 @@ export const downloadMatrixAndSpecDoc = async (matrixData: MatrixData, customSpe
 
   const specHeaderRow2 = new TableRow({
     children: [
-      cell("B", { bold: true }), cell("H", { bold: true }), cell("V", { bold: true }),
-      cell("B", { bold: true }), cell("H", { bold: true }), cell("V", { bold: true }),
-      cell("B", { bold: true }), cell("H", { bold: true }), cell("V", { bold: true }),
+      cell("B", { bold: true, shading: SHADING_P1 }), cell("H", { bold: true, shading: SHADING_P1 }), cell("V", { bold: true, shading: SHADING_P1 }),
+      cell("B", { bold: true, shading: SHADING_P2 }), cell("H", { bold: true, shading: SHADING_P2 }), cell("V", { bold: true, shading: SHADING_P2 }),
+      cell("B", { bold: true, shading: SHADING_P3 }), cell("H", { bold: true, shading: SHADING_P3 }), cell("V", { bold: true, shading: SHADING_P3 }),
       ...(hasEssay ? [
-        cell("B", { bold: true }), cell("H", { bold: true }), cell("V", { bold: true })
+        cell("B", { bold: true, shading: SHADING_P4 }), cell("H", { bold: true, shading: SHADING_P4 }), cell("V", { bold: true, shading: SHADING_P4 })
       ] : [])
     ]
   });

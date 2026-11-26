@@ -28,10 +28,10 @@ const SpinCell: React.FC<SpinCellProps> = ({
   bgHighlight = '' 
 }) => {
   return (
-    <td className={`border border-black p-0 text-center relative group/spin hover:bg-amber-50/70 transition-colors ${bgHighlight}`}>
+    <td className={`border border-black p-0 text-center relative group/spin hover:brightness-95 transition-all ${bgHighlight}`}>
       <div className="flex items-center justify-center min-h-[26px] h-full px-0.5 gap-0.5">
         <span className={`inline-block min-w-[12px] text-center font-bold text-[11px] leading-none select-none ${
-          value > 0 ? (textClassName || 'text-slate-900') : 'text-slate-300'
+          value > 0 ? (textClassName || 'text-slate-900') : 'text-slate-400'
         }`}>
           {value > 0 ? value : <span className="no-print">0</span>}
         </span>
@@ -500,14 +500,22 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                 <th className="border border-black p-1 bg-[#f1f5f9] text-slate-800 text-[9px] uppercase font-black">Vận dụng</th>
               </tr>
               <tr className="bg-[#f8fafc] text-[9px] uppercase font-black text-slate-700">
-                <th className="border border-black p-1 w-9 text-center">B</th><th className="border border-black p-1 w-9 text-center">H</th><th className="border border-black p-1 w-9 text-center">V</th>
-                <th className="border border-black p-1 w-9 text-center">B</th><th className="border border-black p-1 w-9 text-center">H</th><th className="border border-black p-1 w-9 text-center">V</th>
-                <th className="border border-black p-1 w-9 text-center">B</th><th className="border border-black p-1 w-9 text-center">H</th><th className="border border-black p-1 w-9 text-center">V</th>
+                <th className="border border-black p-1 w-9 text-center bg-[#fef9c3] text-amber-950 font-bold">B</th>
+                <th className="border border-black p-1 w-9 text-center bg-[#fef9c3] text-amber-950 font-bold">H</th>
+                <th className="border border-black p-1 w-9 text-center bg-[#fef9c3] text-amber-950 font-bold">V</th>
+
+                <th className="border border-black p-1 w-9 text-center bg-[#dcfce7] text-emerald-950 font-bold">B</th>
+                <th className="border border-black p-1 w-9 text-center bg-[#dcfce7] text-emerald-950 font-bold">H</th>
+                <th className="border border-black p-1 w-9 text-center bg-[#dcfce7] text-emerald-950 font-bold">V</th>
+
+                <th className="border border-black p-1 w-9 text-center bg-[#e0e7ff] text-indigo-950 font-bold">B</th>
+                <th className="border border-black p-1 w-9 text-center bg-[#e0e7ff] text-indigo-950 font-bold">H</th>
+                <th className="border border-black p-1 w-9 text-center bg-[#e0e7ff] text-indigo-950 font-bold">V</th>
                 {hasEssay && (
                   <>
-                    <th className="border border-black p-1 w-9 text-center bg-[#f3e8ff] text-purple-900 font-bold">B</th>
-                    <th className="border border-black p-1 w-9 text-center bg-[#f3e8ff] text-purple-900 font-bold">H</th>
-                    <th className="border border-black p-1 w-9 text-center bg-[#f3e8ff] text-purple-900 font-bold">V</th>
+                    <th className="border border-black p-1 w-9 text-center bg-[#f3e8ff] text-purple-950 font-bold">B</th>
+                    <th className="border border-black p-1 w-9 text-center bg-[#f3e8ff] text-purple-950 font-bold">H</th>
+                    <th className="border border-black p-1 w-9 text-center bg-[#f3e8ff] text-purple-950 font-bold">V</th>
                   </>
                 )}
                 {/* 3 cột con của Tổng ở row 2 đã được định nghĩa */}
@@ -559,16 +567,22 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                       {/* Part 1 (MCQ) Spin Cells */}
                       <SpinCell 
                         value={row.part1.know} 
+                        textClassName="font-semibold text-amber-950"
+                        bgHighlight="bg-[#fffbeb]"
                         onIncrement={() => handleCellChange(idx, 'part1', 'know', 1)}
                         onDecrement={() => handleCellChange(idx, 'part1', 'know', -1)}
                       />
                       <SpinCell 
                         value={row.part1.understand} 
+                        textClassName="font-semibold text-amber-950"
+                        bgHighlight="bg-[#fffbeb]"
                         onIncrement={() => handleCellChange(idx, 'part1', 'understand', 1)}
                         onDecrement={() => handleCellChange(idx, 'part1', 'understand', -1)}
                       />
                       <SpinCell 
                         value={row.part1.apply} 
+                        textClassName="font-semibold text-amber-950"
+                        bgHighlight="bg-[#fffbeb]"
                         onIncrement={() => handleCellChange(idx, 'part1', 'apply', 1)}
                         onDecrement={() => handleCellChange(idx, 'part1', 'apply', -1)}
                       />
@@ -577,21 +591,21 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                       <SpinCell 
                         value={row.part2.know} 
                         textClassName="font-semibold text-emerald-950"
-                        bgHighlight={isP2Host ? 'bg-emerald-50/30' : ''}
+                        bgHighlight={isP2Host ? 'bg-emerald-100/90' : 'bg-[#f0fdf4]'}
                         onIncrement={() => handleCellChange(idx, 'part2', 'know', 1)}
                         onDecrement={() => handleCellChange(idx, 'part2', 'know', -1)}
                       />
                       <SpinCell 
                         value={row.part2.understand} 
                         textClassName="font-semibold text-emerald-950"
-                        bgHighlight={isP2Host ? 'bg-emerald-50/30' : ''}
+                        bgHighlight={isP2Host ? 'bg-emerald-100/90' : 'bg-[#f0fdf4]'}
                         onIncrement={() => handleCellChange(idx, 'part2', 'understand', 1)}
                         onDecrement={() => handleCellChange(idx, 'part2', 'understand', -1)}
                       />
                       <SpinCell 
                         value={row.part2.apply} 
                         textClassName="font-semibold text-emerald-950"
-                        bgHighlight={isP2Host ? 'bg-emerald-50/30' : ''}
+                        bgHighlight={isP2Host ? 'bg-emerald-100/90' : 'bg-[#f0fdf4]'}
                         onIncrement={() => handleCellChange(idx, 'part2', 'apply', 1)}
                         onDecrement={() => handleCellChange(idx, 'part2', 'apply', -1)}
                       />
@@ -599,17 +613,22 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                       {/* Part 3 (SA) Spin Cells */}
                       <SpinCell 
                         value={row.part3.know} 
+                        textClassName="font-semibold text-indigo-950"
+                        bgHighlight="bg-[#eef2ff]"
                         onIncrement={() => handleCellChange(idx, 'part3', 'know', 1)}
                         onDecrement={() => handleCellChange(idx, 'part3', 'know', -1)}
                       />
                       <SpinCell 
                         value={row.part3.understand} 
+                        textClassName="font-semibold text-indigo-950"
+                        bgHighlight="bg-[#eef2ff]"
                         onIncrement={() => handleCellChange(idx, 'part3', 'understand', 1)}
                         onDecrement={() => handleCellChange(idx, 'part3', 'understand', -1)}
                       />
                       <SpinCell 
                         value={row.part3.apply} 
-                        textClassName="font-bold text-indigo-700"
+                        textClassName="font-bold text-indigo-900"
+                        bgHighlight="bg-[#eef2ff]"
                         onIncrement={() => handleCellChange(idx, 'part3', 'apply', 1)}
                         onDecrement={() => handleCellChange(idx, 'part3', 'apply', -1)}
                       />
@@ -620,21 +639,21 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                           <SpinCell 
                             value={row.part4?.know || 0} 
                             textClassName="font-semibold text-purple-950"
-                            bgHighlight="bg-purple-50/20"
+                            bgHighlight="bg-[#faf5ff]"
                             onIncrement={() => handleCellChange(idx, 'part4', 'know', 1)}
                             onDecrement={() => handleCellChange(idx, 'part4', 'know', -1)}
                           />
                           <SpinCell 
                             value={row.part4?.understand || 0} 
                             textClassName="font-semibold text-purple-950"
-                            bgHighlight="bg-purple-50/20"
+                            bgHighlight="bg-[#faf5ff]"
                             onIncrement={() => handleCellChange(idx, 'part4', 'understand', 1)}
                             onDecrement={() => handleCellChange(idx, 'part4', 'understand', -1)}
                           />
                           <SpinCell 
                             value={row.part4?.apply || 0} 
                             textClassName="font-bold text-purple-900"
-                            bgHighlight="bg-purple-50/30"
+                            bgHighlight="bg-[#faf5ff]"
                             onIncrement={() => handleCellChange(idx, 'part4', 'apply', 1)}
                             onDecrement={() => handleCellChange(idx, 'part4', 'apply', -1)}
                           />
@@ -642,13 +661,13 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                       )}
 
                       {/* Cột Tổng (Biết - Hiểu - Vận dụng) chuẩn CV 7991 */}
-                      <td className="border border-black p-1 font-bold bg-[#f8fafc] text-slate-700">
+                      <td className="border border-black p-1 font-bold bg-[#f1f5f9] text-slate-800">
                         {rowKnow || ''}
                       </td>
-                      <td className="border border-black p-1 font-bold bg-[#f8fafc] text-slate-700">
+                      <td className="border border-black p-1 font-bold bg-[#f1f5f9] text-slate-800">
                         {rowUnderstand || ''}
                       </td>
-                      <td className="border border-black p-1 font-bold bg-[#f8fafc] text-slate-700">
+                      <td className="border border-black p-1 font-bold bg-[#f1f5f9] text-slate-800">
                         {rowApply || ''}
                       </td>
 
@@ -668,33 +687,33 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                           Tổng cộng {row.content}
                         </td>
                         {/* P1 */}
-                        <td className="border border-black p-1 bg-amber-100/40 text-slate-900 font-bold">{chapSum.p1.know || ''}</td>
-                        <td className="border border-black p-1 bg-amber-100/40 text-slate-900 font-bold">{chapSum.p1.understand || ''}</td>
-                        <td className="border border-black p-1 bg-amber-100/40 text-slate-900 font-bold">{chapSum.p1.apply || ''}</td>
+                        <td className="border border-black p-1 bg-[#fef9c3] text-amber-950 font-bold">{chapSum.p1.know || ''}</td>
+                        <td className="border border-black p-1 bg-[#fef9c3] text-amber-950 font-bold">{chapSum.p1.understand || ''}</td>
+                        <td className="border border-black p-1 bg-[#fef9c3] text-amber-950 font-bold">{chapSum.p1.apply || ''}</td>
                         {/* P2 */}
-                        <td className="border border-black p-1 bg-emerald-100/40 text-slate-900 font-bold">{chapSum.p2.know || ''}</td>
-                        <td className="border border-black p-1 bg-emerald-100/40 text-slate-900 font-bold">{chapSum.p2.understand || ''}</td>
-                        <td className="border border-black p-1 bg-emerald-100/40 text-slate-900 font-bold">{chapSum.p2.apply || ''}</td>
+                        <td className="border border-black p-1 bg-[#dcfce7] text-emerald-950 font-bold">{chapSum.p2.know || ''}</td>
+                        <td className="border border-black p-1 bg-[#dcfce7] text-emerald-950 font-bold">{chapSum.p2.understand || ''}</td>
+                        <td className="border border-black p-1 bg-[#dcfce7] text-emerald-950 font-bold">{chapSum.p2.apply || ''}</td>
                         {/* P3 */}
-                        <td className="border border-black p-1 bg-indigo-100/40 text-slate-900 font-bold">{chapSum.p3.know || ''}</td>
-                        <td className="border border-black p-1 bg-indigo-100/40 text-slate-900 font-bold">{chapSum.p3.understand || ''}</td>
-                        <td className="border border-black p-1 bg-indigo-100/40 text-indigo-900 font-black">{chapSum.p3.apply || ''}</td>
+                        <td className="border border-black p-1 bg-[#e0e7ff] text-indigo-950 font-bold">{chapSum.p3.know || ''}</td>
+                        <td className="border border-black p-1 bg-[#e0e7ff] text-indigo-950 font-bold">{chapSum.p3.understand || ''}</td>
+                        <td className="border border-black p-1 bg-[#e0e7ff] text-indigo-950 font-black">{chapSum.p3.apply || ''}</td>
                         {/* P4 */}
                         {hasEssay && (
                           <>
-                            <td className="border border-black p-1 bg-purple-100/40 text-slate-900 font-bold">{chapSum.p4.know || ''}</td>
-                            <td className="border border-black p-1 bg-purple-100/40 text-slate-900 font-bold">{chapSum.p4.understand || ''}</td>
-                            <td className="border border-black p-1 bg-purple-100/40 text-purple-900 font-black">{chapSum.p4.apply || ''}</td>
+                            <td className="border border-black p-1 bg-[#f3e8ff] text-purple-950 font-bold">{chapSum.p4.know || ''}</td>
+                            <td className="border border-black p-1 bg-[#f3e8ff] text-purple-950 font-bold">{chapSum.p4.understand || ''}</td>
+                            <td className="border border-black p-1 bg-[#f3e8ff] text-purple-950 font-black">{chapSum.p4.apply || ''}</td>
                           </>
                         )}
                         {/* Tổng Biết - Hiểu - Vận dụng của Chương */}
-                        <td className="border border-black p-1 bg-indigo-100 text-indigo-950 font-bold">
+                        <td className="border border-black p-1 bg-slate-200 text-slate-950 font-bold">
                           {(chapSum.p1.know + chapSum.p2.know + chapSum.p3.know + chapSum.p4.know) || ''}
                         </td>
-                        <td className="border border-black p-1 bg-indigo-100 text-indigo-950 font-bold">
+                        <td className="border border-black p-1 bg-slate-200 text-slate-950 font-bold">
                           {(chapSum.p1.understand + chapSum.p2.understand + chapSum.p3.understand + chapSum.p4.understand) || ''}
                         </td>
-                        <td className="border border-black p-1 bg-indigo-100 text-indigo-950 font-bold">
+                        <td className="border border-black p-1 bg-slate-200 text-slate-950 font-bold">
                           {(chapSum.p1.apply + chapSum.p2.apply + chapSum.p3.apply + chapSum.p4.apply) || ''}
                         </td>
                         {/* Chapter Totals */}
@@ -717,32 +736,32 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                 <td colSpan={4} className="border border-black p-2 text-center uppercase tracking-wider">
                   Tổng số câu hỏi / lệnh hỏi
                 </td>
-                <td className="border border-black p-1">{currentData.totals.part1.know}</td>
-                <td className="border border-black p-1">{currentData.totals.part1.understand}</td>
-                <td className="border border-black p-1">{currentData.totals.part1.apply}</td>
+                <td className="border border-black p-1 bg-[#fef9c3] text-amber-950 font-bold">{currentData.totals.part1.know}</td>
+                <td className="border border-black p-1 bg-[#fef9c3] text-amber-950 font-bold">{currentData.totals.part1.understand}</td>
+                <td className="border border-black p-1 bg-[#fef9c3] text-amber-950 font-bold">{currentData.totals.part1.apply}</td>
 
-                <td className="border border-black p-1">{currentData.totals.part2.know}</td>
-                <td className="border border-black p-1">{currentData.totals.part2.understand}</td>
-                <td className="border border-black p-1">{currentData.totals.part2.apply}</td>
+                <td className="border border-black p-1 bg-[#dcfce7] text-emerald-950 font-bold">{currentData.totals.part2.know}</td>
+                <td className="border border-black p-1 bg-[#dcfce7] text-emerald-950 font-bold">{currentData.totals.part2.understand}</td>
+                <td className="border border-black p-1 bg-[#dcfce7] text-emerald-950 font-bold">{currentData.totals.part2.apply}</td>
 
-                <td className="border border-black p-1">{currentData.totals.part3.know}</td>
-                <td className="border border-black p-1">{currentData.totals.part3.understand}</td>
-                <td className="border border-black p-1">{currentData.totals.part3.apply}</td>
+                <td className="border border-black p-1 bg-[#e0e7ff] text-indigo-950 font-bold">{currentData.totals.part3.know}</td>
+                <td className="border border-black p-1 bg-[#e0e7ff] text-indigo-950 font-bold">{currentData.totals.part3.understand}</td>
+                <td className="border border-black p-1 bg-[#e0e7ff] text-indigo-950 font-bold">{currentData.totals.part3.apply}</td>
 
                 {hasEssay && (
                   <>
-                    <td className="border border-black p-1 text-purple-950">{currentData.totals.part4?.know || 0}</td>
-                    <td className="border border-black p-1 text-purple-950">{currentData.totals.part4?.understand || 0}</td>
-                    <td className="border border-black p-1 text-purple-950 font-bold">{currentData.totals.part4?.apply || 0}</td>
+                    <td className="border border-black p-1 bg-[#f3e8ff] text-purple-950 font-bold">{currentData.totals.part4?.know || 0}</td>
+                    <td className="border border-black p-1 bg-[#f3e8ff] text-purple-950 font-bold">{currentData.totals.part4?.understand || 0}</td>
+                    <td className="border border-black p-1 bg-[#f3e8ff] text-purple-950 font-bold">{currentData.totals.part4?.apply || 0}</td>
                   </>
                 )}
 
-                <td className="border border-black p-1 text-slate-900 font-bold">{currentData.totals.ratio.know}</td>
-                <td className="border border-black p-1 text-slate-900 font-bold">{currentData.totals.ratio.understand}</td>
-                <td className="border border-black p-1 text-slate-900 font-bold">{currentData.totals.ratio.apply}</td>
+                <td className="border border-black p-1 text-slate-900 font-bold bg-[#f1f5f9]">{currentData.totals.ratio.know}</td>
+                <td className="border border-black p-1 text-slate-900 font-bold bg-[#f1f5f9]">{currentData.totals.ratio.understand}</td>
+                <td className="border border-black p-1 text-slate-900 font-bold bg-[#f1f5f9]">{currentData.totals.ratio.apply}</td>
 
-                <td className="border border-black p-1 text-sm text-indigo-900">{currentData.totals.grandTotal}</td>
-                <td className="border border-black p-1 text-sm text-indigo-900">100%</td>
+                <td className="border border-black p-1 text-sm text-indigo-900 font-bold bg-[#f8fafc]">{currentData.totals.grandTotal}</td>
+                <td className="border border-black p-1 text-sm text-indigo-900 font-bold bg-[#f8fafc]">100%</td>
               </tr>
 
               {/* Grand Total Row 2: Tổng số điểm chuẩn CV 7991 */}

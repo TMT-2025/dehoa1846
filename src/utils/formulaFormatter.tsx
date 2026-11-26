@@ -78,22 +78,22 @@ export function tryFormatFractionToLatex(text: string): string | null {
   const normalized = normalizeFormulaText(text).trim();
 
   // Pattern: [prefix = ] (numerator) / (denominator)
-  const fracRegex = /^(.*?\bK[cCpaAbBwWhH]\s*=\s*)?\s*\(\s*([^()]+)\s*\)\s*\/\s*\(\s*([^()]+)\s*\)$/;
+  const fracRegex = /^(.*?\bK[cCpaAbBwW]\s*=\s*)?\s*\(\s*([^()]+)\s*\)\s*\/\s*\(\s*([^()]+)\s*\)$/;
   const match = normalized.match(fracRegex);
   if (match) {
     let prefix = match[1] || '';
-    prefix = prefix.replace(/\bK([cCpaAbBwWhH])\b/g, 'K_{$1}');
+    prefix = prefix.replace(/\bK([cCpaAbBwW])\b/g, 'K_{$1}');
     const num = match[2].trim().replace(/\s*·\s*/g, ' \\cdot ');
     const den = match[3].trim().replace(/\s*·\s*/g, ' \\cdot ');
     return `${prefix}\\frac{${num}}{${den}}`;
   }
 
   // Also support simple bracketed fraction: [C]^c [D]^d / [A]^a [B]^b
-  const simpleFracRegex = /^(.*?\bK[cCpaAbBwWhH]\s*=\s*)?([\[\]a-zA-Z0-9\^ ·]+)\s*\/\s*([\[\]a-zA-Z0-9\^ ·]+)$/;
+  const simpleFracRegex = /^(.*?\bK[cCpaAbBwW]\s*=\s*)?([\[\]a-zA-Z0-9\^ ·]+)\s*\/\s*([\[\]a-zA-Z0-9\^ ·]+)$/;
   const matchSimple = normalized.match(simpleFracRegex);
   if (matchSimple && (matchSimple[2].includes('[') || matchSimple[2].includes('^'))) {
     let prefix = matchSimple[1] || '';
-    prefix = prefix.replace(/\bK([cCpaAbBwWhH])\b/g, 'K_{$1}');
+    prefix = prefix.replace(/\bK([cCpaAbBwW])\b/g, 'K_{$1}');
     const num = matchSimple[2].trim().replace(/\s*·\s*/g, ' \\cdot ');
     const den = matchSimple[3].trim().replace(/\s*·\s*/g, ' \\cdot ');
     return `${prefix}\\frac{${num}}{${den}}`;
@@ -179,8 +179,9 @@ export function parseFormulaText(input: string): FormulaRun[] {
       continue;
     }
 
-    // 3. Equilibrium/Rate constants: Kc, KC, Kp, KP, Ka, KA, Kb, KB, Kw, KW, Kh
-    const kMatch = text.substring(i).match(/^(K)([cCpaAbBwWhH]|sp|eq)(?=[^a-zA-Z]|$)/);
+    // 3. Equilibrium/Rate constants: Kc, KC, Kp, KP, Ka, KA, Kb, KB, Kw, KW, Ksp, Kcb
+    // Notice: h is excluded so common Vietnamese words like "Khí", "Khối", "Khác", "Không" are NEVER broken!
+    const kMatch = text.substring(i).match(/^(K)(c|C|p|P|a|A|b|B|w|W|sp|SP|cb|CB|eq|EQ)(?![a-zA-ZÀ-ỹ\d])/u);
     if (kMatch) {
       pushRun('normal', 'K');
       pushRun('sub', kMatch[2]);
@@ -189,7 +190,7 @@ export function parseFormulaText(input: string): FormulaRun[] {
     }
 
     // 4. Common chemical variables: C_M, m_dd, V_dd, m_ct, n_khi
-    const chemVarMatch = text.substring(i).match(/^([CmVn])_([a-zA-Z%]+)(?=[^a-zA-Z\d]|$)/);
+    const chemVarMatch = text.substring(i).match(/^([CmVn])_([a-zA-Z%]+)(?![a-zA-ZÀ-ỹ\d])/u);
     if (chemVarMatch) {
       pushRun('normal', chemVarMatch[1]);
       pushRun('sub', chemVarMatch[2]);
@@ -242,7 +243,7 @@ export function parseFormulaText(input: string): FormulaRun[] {
     }
 
     // 9. Electron subshells: 1s2, 2s2, 2p6, 3s2, 3p6, 3d10, 4f14
-    const eConfigMatch = text.substring(i).match(/^(\b\d*[spdf])(\d+)(?=[^a-zA-Z\d]|$)/);
+    const eConfigMatch = text.substring(i).match(/^(\b\d*[spdf])(\d+)(?![a-zA-ZÀ-ỹ\d])/u);
     if (eConfigMatch) {
       pushRun('normal', eConfigMatch[1]);
       pushRun('sup', eConfigMatch[2]);
@@ -251,7 +252,7 @@ export function parseFormulaText(input: string): FormulaRun[] {
     }
 
     // 10. Oxyanions with multi-digit charge: SO42-, CO32-, PO43-, Cr2O72-, ZnO22-
-    const oxyMultiMatch = text.substring(i).match(/^([A-Z][a-z]?(?:\d*[A-Z][a-z]?)*?)(\d)([2-4][+-])(?=[^a-zA-Z0-9]|$)/);
+    const oxyMultiMatch = text.substring(i).match(/^([A-Z][a-z]?(?:\d*[A-Z][a-z]?)*?)(\d)([2-4][+-])(?![a-zA-ZÀ-ỹ\d])/u);
     if (oxyMultiMatch) {
       const prefix = oxyMultiMatch[1];
       const sub = oxyMultiMatch[2];
@@ -275,7 +276,7 @@ export function parseFormulaText(input: string): FormulaRun[] {
     }
 
     // 11. Polyatomic ions with single-sign charge: NO3-, NO2-, MnO4-, ClO4-, ClO3-, ClO2-, ClO-, NH4+, H3O+, HCO3-, HSO4-, H2PO4-
-    const polySingleMatch = text.substring(i).match(/^([A-Z][a-z]?(?:\d*[A-Z][a-z]?)*[OHSNCIP])(\d)([+-])(?=[^a-zA-Z0-9]|$)/);
+    const polySingleMatch = text.substring(i).match(/^([A-Z][a-z]?(?:\d*[A-Z][a-z]?)*[OHSNCIP])(\d)([+-])(?![a-zA-ZÀ-ỹ\d])/u);
     if (polySingleMatch) {
       const prefix = polySingleMatch[1];
       const sub = polySingleMatch[2];
@@ -299,7 +300,7 @@ export function parseFormulaText(input: string): FormulaRun[] {
     }
 
     // 12. Monatomic ions or 0-subscript polyatomic ions: Fe2+, Fe3+, Al3+, Cu2+, Zn2+, Ca2+, Ba2+, Na+, Cl-, OH-, H+
-    const monatomicIonMatch = text.substring(i).match(/^([A-Z][a-z]?|OH|\]|\))([1-4][+-]|[+-])(?=[^a-zA-Z0-9]|$)/);
+    const monatomicIonMatch = text.substring(i).match(/^([A-Z][a-z]?|OH|\]|\))([1-4][+-]|[+-])(?![a-zA-ZÀ-ỹ\d])/u);
     if (monatomicIonMatch && !['+ ', '- '].includes(monatomicIonMatch[2])) {
       pushRun('normal', monatomicIonMatch[1]);
       pushRun('sup', monatomicIonMatch[2]);
@@ -308,7 +309,7 @@ export function parseFormulaText(input: string): FormulaRun[] {
     }
 
     // 13. Regular chemical formula subscripts: H2, SO4, O2, (OH)2, [Ag(NH3)2], CO2
-    const chemSubMatch = text.substring(i).match(/^([A-Z][a-z]?|\)|\])(\d+)(?=[^a-zA-Z\d]|$|[A-Z\(\[])/);
+    const chemSubMatch = text.substring(i).match(/^([A-Z][a-z]?|\)|\])(\d+)(?=[^a-zA-ZÀ-ỹ\d]|$|[A-Z\(\[])/u);
     if (chemSubMatch) {
       pushRun('normal', chemSubMatch[1]);
       pushRun('sub', chemSubMatch[2]);

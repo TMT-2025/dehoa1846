@@ -201,23 +201,23 @@ export const SpecificationDisplay: React.FC<SpecificationDisplayProps> = ({
               )}
             </tr>
             <tr className="bg-[#f8fafc] text-[9px] uppercase font-black text-slate-700 text-center">
-              <th className="border border-black p-1 w-9">Biết</th>
-              <th className="border border-black p-1 w-9">Hiểu</th>
-              <th className="border border-black p-1 w-9">Vận dụng</th>
+              <th className="border border-black p-1 w-9 bg-[#fef9c3] text-amber-950 font-bold">Biết</th>
+              <th className="border border-black p-1 w-9 bg-[#fef9c3] text-amber-950 font-bold">Hiểu</th>
+              <th className="border border-black p-1 w-9 bg-[#fef9c3] text-amber-950 font-bold">Vận dụng</th>
 
-              <th className="border border-black p-1 w-9">Biết</th>
-              <th className="border border-black p-1 w-9">Hiểu</th>
-              <th className="border border-black p-1 w-9">Vận dụng</th>
+              <th className="border border-black p-1 w-9 bg-[#dcfce7] text-emerald-950 font-bold">Biết</th>
+              <th className="border border-black p-1 w-9 bg-[#dcfce7] text-emerald-950 font-bold">Hiểu</th>
+              <th className="border border-black p-1 w-9 bg-[#dcfce7] text-emerald-950 font-bold">Vận dụng</th>
 
-              <th className="border border-black p-1 w-9">Biết</th>
-              <th className="border border-black p-1 w-9">Hiểu</th>
-              <th className="border border-black p-1 w-9">Vận dụng</th>
+              <th className="border border-black p-1 w-9 bg-[#e0e7ff] text-indigo-950 font-bold">Biết</th>
+              <th className="border border-black p-1 w-9 bg-[#e0e7ff] text-indigo-950 font-bold">Hiểu</th>
+              <th className="border border-black p-1 w-9 bg-[#e0e7ff] text-indigo-950 font-bold">Vận dụng</th>
 
               {hasEssay && (
                 <>
-                  <th className="border border-black p-1 w-9 bg-[#f3e8ff] text-purple-900">Biết</th>
-                  <th className="border border-black p-1 w-9 bg-[#f3e8ff] text-purple-900">Hiểu</th>
-                  <th className="border border-black p-1 w-9 bg-[#f3e8ff] text-purple-900">Vận dụng</th>
+                  <th className="border border-black p-1 w-9 bg-[#f3e8ff] text-purple-950 font-bold">Biết</th>
+                  <th className="border border-black p-1 w-9 bg-[#f3e8ff] text-purple-950 font-bold">Hiểu</th>
+                  <th className="border border-black p-1 w-9 bg-[#f3e8ff] text-purple-950 font-bold">Vận dụng</th>
                 </>
               )}
             </tr>
@@ -301,48 +301,48 @@ export const SpecificationDisplay: React.FC<SpecificationDisplayProps> = ({
                   </td>
 
                   {/* Nhiều lựa chọn (MCQ) */}
-                  <td className="border border-black p-1 text-center align-top bg-amber-50/20 font-bold">
+                  <td className="border border-black p-1 text-center align-top bg-[#fffbeb] font-bold text-amber-950">
                     {formatCell(row.part1.know, '(NLTN)')}
                   </td>
-                  <td className="border border-black p-1 text-center align-top bg-amber-50/20 font-bold">
+                  <td className="border border-black p-1 text-center align-top bg-[#fffbeb] font-bold text-amber-950">
                     {formatCell(row.part1.understand, '(TH-VN)')}
                   </td>
-                  <td className="border border-black p-1 text-center align-top bg-amber-50/20 font-bold">
+                  <td className="border border-black p-1 text-center align-top bg-[#fffbeb] font-bold text-amber-950">
                     {formatCell(row.part1.apply, '(VDKN)')}
                   </td>
 
                   {/* Đúng - Sai (TF) */}
-                  <td className="border border-black p-1 text-center align-top bg-emerald-50/20 font-bold text-emerald-950">
+                  <td className="border border-black p-1 text-center align-top bg-[#f0fdf4] font-bold text-emerald-950">
                     {formatCell(row.part2.know, '(NLTN)')}
                   </td>
-                  <td className="border border-black p-1 text-center align-top bg-emerald-50/20 font-bold text-emerald-950">
+                  <td className="border border-black p-1 text-center align-top bg-[#f0fdf4] font-bold text-emerald-950">
                     {formatCell(row.part2.understand, '(TH-VN)')}
                   </td>
-                  <td className="border border-black p-1 text-center align-top bg-emerald-50/20 font-bold text-emerald-950">
+                  <td className="border border-black p-1 text-center align-top bg-[#f0fdf4] font-bold text-emerald-950">
                     {formatCell(row.part2.apply, '(VDKN)')}
                   </td>
 
                   {/* Trả lời ngắn (SA) */}
-                  <td className="border border-black p-1 text-center align-top bg-indigo-50/20 font-bold">
+                  <td className="border border-black p-1 text-center align-top bg-[#eef2ff] font-bold text-indigo-950">
                     {formatCell(row.part3.know, '(NLTN)')}
                   </td>
-                  <td className="border border-black p-1 text-center align-top bg-indigo-50/20 font-bold">
+                  <td className="border border-black p-1 text-center align-top bg-[#eef2ff] font-bold text-indigo-950">
                     {formatCell(row.part3.understand, '(TH-VN)')}
                   </td>
-                  <td className="border border-black p-1 text-center align-top bg-indigo-50/20 font-black text-indigo-900">
+                  <td className="border border-black p-1 text-center align-top bg-[#eef2ff] font-black text-indigo-900">
                     {formatCell(row.part3.apply, '(VDKN)')}
                   </td>
 
                   {/* Tự luận (TL) */}
                   {hasEssay && (
                     <>
-                      <td className="border border-black p-1 text-center align-top bg-purple-50/20 font-bold text-purple-950">
+                      <td className="border border-black p-1 text-center align-top bg-[#faf5ff] font-bold text-purple-950">
                         {formatCell(row.part4?.know || 0, '(NLTN)')}
                       </td>
-                      <td className="border border-black p-1 text-center align-top bg-purple-50/20 font-bold text-purple-950">
+                      <td className="border border-black p-1 text-center align-top bg-[#faf5ff] font-bold text-purple-950">
                         {formatCell(row.part4?.understand || 0, '(TH-VN)')}
                       </td>
-                      <td className="border border-black p-1 text-center align-top bg-purple-50/20 font-black text-purple-900">
+                      <td className="border border-black p-1 text-center align-top bg-[#faf5ff] font-black text-purple-900">
                         {formatCell(row.part4?.apply || 0, '(VDKN)')}
                       </td>
                     </>
@@ -358,23 +358,23 @@ export const SpecificationDisplay: React.FC<SpecificationDisplayProps> = ({
               <td colSpan={4} className="border border-black p-2 text-center uppercase tracking-wider">
                 Tổng số câu hỏi / lệnh hỏi
               </td>
-              <td className="border border-black p-1.5">{specData.totals.part1.know}</td>
-              <td className="border border-black p-1.5">{specData.totals.part1.understand}</td>
-              <td className="border border-black p-1.5">{specData.totals.part1.apply}</td>
+              <td className="border border-black p-1.5 bg-[#fef9c3] text-amber-950 font-bold">{specData.totals.part1.know}</td>
+              <td className="border border-black p-1.5 bg-[#fef9c3] text-amber-950 font-bold">{specData.totals.part1.understand}</td>
+              <td className="border border-black p-1.5 bg-[#fef9c3] text-amber-950 font-bold">{specData.totals.part1.apply}</td>
 
-              <td className="border border-black p-1.5">{specData.totals.part2.know}</td>
-              <td className="border border-black p-1.5">{specData.totals.part2.understand}</td>
-              <td className="border border-black p-1.5">{specData.totals.part2.apply}</td>
+              <td className="border border-black p-1.5 bg-[#dcfce7] text-emerald-950 font-bold">{specData.totals.part2.know}</td>
+              <td className="border border-black p-1.5 bg-[#dcfce7] text-emerald-950 font-bold">{specData.totals.part2.understand}</td>
+              <td className="border border-black p-1.5 bg-[#dcfce7] text-emerald-950 font-bold">{specData.totals.part2.apply}</td>
 
-              <td className="border border-black p-1.5">{specData.totals.part3.know}</td>
-              <td className="border border-black p-1.5">{specData.totals.part3.understand}</td>
-              <td className="border border-black p-1.5 text-indigo-900 font-bold">{specData.totals.part3.apply}</td>
+              <td className="border border-black p-1.5 bg-[#e0e7ff] text-indigo-950 font-bold">{specData.totals.part3.know}</td>
+              <td className="border border-black p-1.5 bg-[#e0e7ff] text-indigo-950 font-bold">{specData.totals.part3.understand}</td>
+              <td className="border border-black p-1.5 bg-[#e0e7ff] text-indigo-900 font-bold">{specData.totals.part3.apply}</td>
 
               {hasEssay && (
                 <>
-                  <td className="border border-black p-1.5 text-purple-950">{specData.totals.part4?.know || 0}</td>
-                  <td className="border border-black p-1.5 text-purple-950">{specData.totals.part4?.understand || 0}</td>
-                  <td className="border border-black p-1.5 text-purple-900 font-bold">{specData.totals.part4?.apply || 0}</td>
+                  <td className="border border-black p-1.5 bg-[#f3e8ff] text-purple-950 font-bold">{specData.totals.part4?.know || 0}</td>
+                  <td className="border border-black p-1.5 bg-[#f3e8ff] text-purple-950 font-bold">{specData.totals.part4?.understand || 0}</td>
+                  <td className="border border-black p-1.5 bg-[#f3e8ff] text-purple-900 font-bold">{specData.totals.part4?.apply || 0}</td>
                 </>
               )}
             </tr>
