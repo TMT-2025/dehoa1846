@@ -3,13 +3,13 @@ import { TemplateProfile } from "./template-loader.js";
 import { renderRunToXml, renderTabsToXml } from "./content-renderer.js";
 
 function renderSubItemPrefix(label: string, isCorrect?: boolean): string {
-  // CRITICAL: <w:tab/> must be inside its own run WITH <w:u w:val="none"/>
+  // CRITICAL: <w:tab/> must be inside its own run without underline
   // so Word NEVER underlines the tab space before the statement!
-  const tabRun = `<w:r><w:rPr><w:rStyle w:val="YoungMixChar"/><w:u w:val="none"/></w:rPr><w:tab/></w:r>`;
+  const tabRun = `<w:r><w:rPr><w:rStyle w:val="YoungMixChar"/></w:rPr><w:tab/></w:r>`;
   if (isCorrect) {
     return `${tabRun}<w:r><w:rPr><w:rStyle w:val="YoungMixChar"/><w:b/><w:i/><w:u w:val="single"/></w:rPr><w:t xml:space="preserve">${label}) </w:t></w:r>`;
   }
-  return `${tabRun}<w:r><w:rPr><w:rStyle w:val="YoungMixChar"/><w:u w:val="none"/><w:b/></w:rPr><w:t xml:space="preserve">${label}) </w:t></w:r>`;
+  return `${tabRun}<w:r><w:rPr><w:rStyle w:val="YoungMixChar"/><w:b/></w:rPr><w:t xml:space="preserve">${label}) </w:t></w:r>`;
 }
 
 export function renderTrueFalseSubItems(

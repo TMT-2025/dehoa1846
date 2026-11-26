@@ -6,7 +6,8 @@ import {
   getChildrenByLocalName,
   getFirstChildByLocalName,
   getDescendantsByLocalName,
-  getElementTextContent
+  getElementTextContent,
+  getAttributeValue
 } from "../parser/xml-utils.js";
 
 export interface RenderValidationIssue {
@@ -271,16 +272,19 @@ export async function validateRenderedDocx(
         if (rPr) {
           const u = getFirstChildByLocalName(rPr, "u");
           if (u) {
-            // If underline is single and found in an option/sub-item, flag leakage!
-            const text = getElementTextContent(r);
-            // Allow underline only if it's explicitly in header table dots or non-answer text
-            if (text.trim().length > 0 && !text.includes("...") && !text.includes("___")) {
-              hasAnswerLeakage = true;
-              issues.push({
-                code: "VAL-LEAKAGE-UNDERLINE",
-                severity: "CRITICAL",
-                message: `Answer leakage detected: Underline found in text '${text}'`
-              });
+            const uVal = getAttributeValue(u, "val");
+            // Only flag leakage if underline is not "none"
+            if (uVal && uVal !== "none") {
+              const text = getElementTextContent(r);
+              // Allow underline only if it's explicitly in header table dots or non-answer text
+              if (text.trim().length > 0 && !text.includes("...") && !text.includes("___")) {
+                hasAnswerLeakage = true;
+                issues.push({
+                  code: "VAL-LEAKAGE-UNDERLINE",
+                  severity: "CRITICAL",
+                  message: `Answer leakage detected: Underline found in text '${text}'`
+                });
+              }
             }
           }
         }
