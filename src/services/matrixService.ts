@@ -333,6 +333,175 @@ function solveCognitiveDistribution12(targetK_pts: number, targetU_pts: number, 
   return best;
 }
 
+/**
+ * Tạo tất cả phân hoạch số nguyên không âm của 'total' thành 'bins' phần tử, mỗi phần tử <= maxPerBin
+ */
+function getIntegerPartitions(total: number, bins: number, maxPerBin: number = total): number[][] {
+  const results: number[][] = [];
+  function backtrack(remaining: number, binIdx: number, current: number[]) {
+    if (binIdx === bins - 1) {
+      if (remaining >= 0 && remaining <= maxPerBin) {
+        results.push([...current, remaining]);
+      }
+      return;
+    }
+    const maxVal = Math.min(remaining, maxPerBin);
+    for (let val = 0; val <= maxVal; val++) {
+      current.push(val);
+      backtrack(remaining - val, binIdx + 1, current);
+      current.pop();
+    }
+  }
+  backtrack(total, 0, []);
+  return results;
+}
+
+/**
+ * Trích xuất mục tiêu điểm số từng chương từ "Ghi chú yêu cầu bổ sung"
+ */
+export function parseChapterPointsFromExtraReq(
+  extraReq: string | undefined, 
+  chapters: Chapter[]
+): number[] | null {
+  if (!extraReq || !extraReq.trim() || !chapters || chapters.length === 0) return null;
+  const str = extraReq.trim();
+
+  const numChapters = chapters.length;
+  const parsedPoints: (number | null)[] = new Array(numChapters).fill(null);
+
+  chapters.forEach((chap, cIdx) => {
+    const chapNumMatch = chap.name.match(/(?:chương|chủ\s*đề|bài)\s*(\d+)/i);
+    const chapNum = chapNumMatch ? parseInt(chapNumMatch[1], 10) : (cIdx + 1);
+
+    const patterns = [
+      new RegExp(`(?:chương|chủ\\s*đề|bài)\\s*${chapNum}[^0-9\\n\\r]{0,100}?(?:là|đạt|chiếm|:)?\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:đ|điểm|%)`, 'i'),
+      new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:đ|điểm|%)[^0-9\\n\\r]{0,40}?(?:cho|ở|tại)?\\s*(?:chương|chủ\\s*đề|bài)\\s*${chapNum}`, 'i'),
+    ];
+
+    for (const pat of patterns) {
+      const m = str.match(pat);
+      if (m) {
+        parsedPoints[cIdx] = parseFloat(m[1].replace(',', '.'));
+        break;
+      }
+    }
+
+    if (parsedPoints[cIdx] === null) {
+      const cleanName = chap.name.replace(/^(?:chương|chủ\s*đề|bài)\s*\d+[\s:.-]*/i, '').trim();
+      const firstWords = cleanName.split(/[\s,.-]+/).filter(w => w.length > 2).slice(0, 3).join('\\s+');
+      if (firstWords) {
+        const namePat = new RegExp(`${firstWords}[^0-9\\n\\r]{0,50}?(?:là|đạt|chiếm|:)?\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:đ|điểm|%)`, 'i');
+        const mName = str.match(namePat);
+        if (mName) {
+          parsedPoints[cIdx] = parseFloat(mName[1].replace(',', '.'));
+        }
+      }
+    }
+  });
+
+  const assignedCount = parsedPoints.filter(p => p !== null).length;
+  if (assignedCount === 0) return null;
+
+  const values = parsedPoints.map(p => p ?? 0);
+  const sumVal = values.reduce((a, b) => a + b, 0);
+
+  if (sumVal > 0) {
+    if (Math.abs(sumVal - 10.0) < 0.2) {
+      return values.map(v => Math.round(v * 4) / 4);
+    }
+    if (Math.abs(sumVal - 100) < 1.0) {
+      return values.map(v => Math.round(((v / 100) * 10.0) * 4) / 4);
+    }
+    return values.map(v => Math.round(((v / sumVal) * 10.0) * 4) / 4);
+  }
+
+  return null;
+}
+
+interface ChapterAllocation {
+  p1Counts: number[];
+  p2Counts: number[];
+  p3Counts: number[];
+  p4Counts: number[];
+}
+
+function solveChapterQuestionAllocation(
+  targetPts: number[],
+  numActiveChapters: number,
+  targetP1: number,
+  targetP2: number,
+  targetP3: number,
+  targetP4: number,
+  p3Unit: number
+): ChapterAllocation {
+  const M = numActiveChapters;
+  const p4Partitions = targetP4 > 0 ? getIntegerPartitions(targetP4, M, Math.max(1, Math.ceil(targetP4 / 2))) : [new Array(M).fill(0)];
+  const p2Partitions = targetP2 > 0 ? getIntegerPartitions(targetP2, M, Math.max(1, Math.ceil(targetP2 / 2))) : [new Array(M).fill(0)];
+  const p3Partitions = targetP3 > 0 ? getIntegerPartitions(targetP3, M, targetP3) : [new Array(M).fill(0)];
+
+  let bestAlloc: ChapterAllocation | null = null;
+  let minDiff = 999999;
+
+  for (const p4 of p4Partitions) {
+    for (const p2 of p2Partitions) {
+      for (const p3 of p3Partitions) {
+        let isValid = true;
+        let p1Sum = 0;
+        const p1: number[] = [];
+        let totalDiff = 0;
+
+        for (let i = 0; i < M; i++) {
+          const ptsWithoutP1 = (p2[i] * 1.0) + (p3[i] * p3Unit) + (p4[i] * 1.0);
+          const remPts = targetPts[i] - ptsWithoutP1;
+          const p1Count = Math.round(remPts / 0.25);
+
+          if (p1Count < 0) {
+            isValid = false;
+            break;
+          }
+          const actualPts = ptsWithoutP1 + p1Count * 0.25;
+          totalDiff += Math.abs(actualPts - targetPts[i]);
+          p1.push(p1Count);
+          p1Sum += p1Count;
+        }
+
+        if (isValid && p1Sum === targetP1) {
+          let penalty = 0;
+          for (let i = 0; i < M; i++) {
+            if (p4[i] > 1) penalty += 15;
+            if (p2[i] > 1 && M >= 2) penalty += 10;
+            if (p1[i] === 0 && targetPts[i] >= 1.5) penalty += 8;
+            if (p3[i] > 2) penalty += 3;
+          }
+
+          const score = totalDiff * 1000 + penalty;
+          if (score < minDiff) {
+            minDiff = score;
+            bestAlloc = {
+              p1Counts: p1,
+              p2Counts: p2,
+              p3Counts: p3,
+              p4Counts: p4
+            };
+            if (totalDiff < 0.0001 && penalty === 0) {
+              return bestAlloc;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (bestAlloc) return bestAlloc;
+
+  return {
+    p1Counts: distribute(targetP1, M),
+    p2Counts: distribute(targetP2, M),
+    p3Counts: distribute(targetP3, M),
+    p4Counts: distribute(targetP4, M)
+  };
+}
+
 export const generateMatrix = (
   grade: Grade, 
   chapters: Chapter[], 
@@ -476,84 +645,85 @@ export const generateMatrix = (
     };
   }
 
-  // 2. Kiểm tra và bổ sung Phần II (2 bối cảnh với lớp 10,11 định kì; 4 bối cảnh với lớp 12)
-  const existingP2Counts = chapterSubItems.map(items => items.filter(it => it.isP2Host).length);
-  const totalExistingP2 = existingP2Counts.reduce((a, b) => a + b, 0);
+  const p3Unit = isPeriodic1011 ? 0.5 : 0.25;
 
-  if (totalExistingP2 < targetP2Hosts) {
-    const p2TargetPerActiveChap = distribute(targetP2Hosts, numActiveChapters);
-    let needed = targetP2Hosts - totalExistingP2;
+  // 2. Phân tích yêu cầu số điểm / tỉ lệ điểm cho từng chương từ "Ghi chú yêu cầu bổ sung"
+  const rawChapterPoints = parseChapterPointsFromExtraReq(extraReq, sortedChapters);
+  
+  let activeChapterTargetPts: number[] = [];
+  if (rawChapterPoints && rawChapterPoints.length === numChapters) {
+    activeChapterTargetPts = activeChapterIndices.map(cIdx => rawChapterPoints[cIdx]);
+    const sumActivePts = activeChapterTargetPts.reduce((a, b) => a + b, 0);
+    if (sumActivePts > 0 && Math.abs(sumActivePts - 10.0) < 0.2) {
+      activeChapterTargetPts = activeChapterTargetPts.map(p => Math.round(p * 4) / 4);
+    } else if (sumActivePts > 0) {
+      activeChapterTargetPts = activeChapterTargetPts.map(p => Math.round(((p / sumActivePts) * 10.0) * 4) / 4);
+    }
+  } else {
+    // Mặc định chia đều 10 điểm cho các chương active
+    activeChapterTargetPts = distribute(100, numActiveChapters).map(v => v / 10);
+  }
 
-    for (let aIdx = 0; aIdx < numActiveChapters && needed > 0; aIdx++) {
-      const cIdx = activeChapterIndices[aIdx];
-      const items = chapterSubItems[cIdx];
-      const target = p2TargetPerActiveChap[aIdx];
-      let currentInChapter = items.filter(it => it.isP2Host).length;
+  // Giải phân bổ số câu các phần (P1, P2, P3, P4) cho từng chương để điểm từng chương khớp 100% mục tiêu
+  const chapterAlloc = solveChapterQuestionAllocation(
+    activeChapterTargetPts,
+    numActiveChapters,
+    targetP1,
+    targetP2Hosts,
+    targetP3,
+    targetP4,
+    p3Unit
+  );
 
-      // Ưu tiên chọn từ các bài học khác nhau trong chương để không dồn vào bài đầu
+  // 3. Cập nhật bối cảnh Phần II (P2 hosts) theo đúng số lượng solver phân bổ cho từng chương
+  activeChapterIndices.forEach((cIdx, aIdx) => {
+    const desiredP2 = chapterAlloc.p2Counts[aIdx];
+    const items = chapterSubItems[cIdx];
+    let currentInChapter = items.filter(it => it.isP2Host).length;
+
+    if (currentInChapter < desiredP2) {
+      let needed = desiredP2 - currentInChapter;
       const lessonIds = Array.from(new Set(items.map(it => it.lessonId)));
       for (const lId of lessonIds) {
-        if (currentInChapter >= target || needed <= 0) break;
+        if (needed <= 0) break;
         const candidate = items.find(it => it.lessonId === lId && !it.isP2Host);
         if (candidate) {
           candidate.isP2Host = true;
-          currentInChapter++;
           needed--;
         }
       }
-
       for (let it of items) {
-        if (!it.isP2Host && currentInChapter < target && needed > 0) {
+        if (!it.isP2Host && needed > 0) {
           it.isP2Host = true;
-          currentInChapter++;
           needed--;
         }
       }
-    }
-
-    // Nếu vẫn chưa đủ (ví dụ chương thiếu mục), gán vào bất kỳ mục nào còn lại trong các chương đang hoạt động
-    if (needed > 0) {
-      for (let aIdx = 0; aIdx < numActiveChapters && needed > 0; aIdx++) {
-        const cIdx = activeChapterIndices[aIdx];
-        for (let it of chapterSubItems[cIdx]) {
-          if (!it.isP2Host && needed > 0) {
-            it.isP2Host = true;
-            needed--;
-          }
-        }
-      }
-    }
-  } else if (totalExistingP2 > targetP2Hosts) {
-    // Nếu chọn dư số bối cảnh mục tiêu, bỏ bớt
-    let excess = totalExistingP2 - targetP2Hosts;
-    for (let aIdx = numActiveChapters - 1; aIdx >= 0 && excess > 0; aIdx--) {
-      const cIdx = activeChapterIndices[aIdx];
-      for (let it of chapterSubItems[cIdx]) {
-        if (it.isP2Host && excess > 0) {
-          it.isP2Host = false;
+    } else if (currentInChapter > desiredP2) {
+      let excess = currentInChapter - desiredP2;
+      for (let i = items.length - 1; i >= 0 && excess > 0; i--) {
+        if (items[i].isP2Host) {
+          items[i].isP2Host = false;
           excess--;
         }
       }
     }
-  }
-
-  // 3. Phân bổ số câu đều nhau giữa các chương đang có nội dung được chọn
-  const targetTotalPerChapter = new Array(numChapters).fill(0);
-  const targetTotalPerActiveChap = distribute(targetTotalCommands, numActiveChapters);
-  activeChapterIndices.forEach((cIdx, aIdx) => {
-    targetTotalPerChapter[cIdx] = targetTotalPerActiveChap[aIdx];
   });
 
-  const actualP2CountPerChapter = chapterSubItems.map(items => items.filter(it => it.isP2Host).length);
-
-  // Phần III: 4 câu (lớp 10, 11 định kì) hoặc 6 câu (lớp 12)
-  const targetP3Cog = isPeriodic1011 ? (config1011?.p3 || { know: 0, understand: 0, apply: 4 }) : (config12?.p3 || { know: 0, understand: 0, apply: 6 });
+  // Số lượng câu hỏi Part 1, Part 3, Part 4 cho từng chương
+  const p1CountPerChapter = new Array(numChapters).fill(0);
   const p3CountPerChapter = new Array(numChapters).fill(0);
-  const p3CountPerActiveChap = distribute(targetP3, numActiveChapters);
+  const p4CountPerChapter = new Array(numChapters).fill(0);
+
   activeChapterIndices.forEach((cIdx, aIdx) => {
-    p3CountPerChapter[cIdx] = p3CountPerActiveChap[aIdx];
+    p1CountPerChapter[cIdx] = chapterAlloc.p1Counts[aIdx];
+    p3CountPerChapter[cIdx] = chapterAlloc.p3Counts[aIdx];
+    p4CountPerChapter[cIdx] = chapterAlloc.p4Counts[aIdx];
   });
 
+  // Phân bổ mức độ nhận thức (Biết - Hiểu - Vận dụng) cho Part 3, Part 4, Part 1
+  const targetP3Cog = isPeriodic1011 
+    ? (config1011?.p3 || { know: 0, understand: 0, apply: 4 }) 
+    : (config12?.p3 || { know: 0, understand: 0, apply: 6 });
   const activeP3Counts = activeChapterIndices.map(cIdx => p3CountPerChapter[cIdx]);
   const activeP3Cog = distributeCognitiveMulti(activeP3Counts, targetP3Cog.know, targetP3Cog.understand, targetP3Cog.apply);
   const p3CognitivePerChapter: { know: number; understand: number; apply: number }[] = new Array(numChapters).fill(null).map(() => ({ know: 0, understand: 0, apply: 0 }));
@@ -561,14 +731,9 @@ export const generateMatrix = (
     p3CognitivePerChapter[cIdx] = activeP3Cog[aIdx];
   });
 
-  // Phần IV (Tự luận): 3 câu (lớp 10, 11 định kì) hoặc 0 câu (lớp 12)
-  const targetP4Cog = isPeriodic1011 ? (config1011?.p4 || { know: 1, understand: 1, apply: 1 }) : { know: 0, understand: 0, apply: 0 };
-  const p4CountPerChapter = new Array(numChapters).fill(0);
-  const p4CountPerActiveChap = distribute(targetP4, numActiveChapters);
-  activeChapterIndices.forEach((cIdx, aIdx) => {
-    p4CountPerChapter[cIdx] = p4CountPerActiveChap[aIdx];
-  });
-
+  const targetP4Cog = isPeriodic1011 
+    ? (config1011?.p4 || { know: 1, understand: 1, apply: 1 }) 
+    : { know: 0, understand: 0, apply: 0 };
   const activeP4Counts = activeChapterIndices.map(cIdx => p4CountPerChapter[cIdx]);
   const activeP4Cog = distributeCognitiveMulti(activeP4Counts, targetP4Cog.know, targetP4Cog.understand, targetP4Cog.apply);
   const p4CognitivePerChapter: { know: number; understand: number; apply: number }[] = new Array(numChapters).fill(null).map(() => ({ know: 0, understand: 0, apply: 0 }));
@@ -576,35 +741,6 @@ export const generateMatrix = (
     p4CognitivePerChapter[cIdx] = activeP4Cog[aIdx];
   });
 
-  // Phần I: Số câu = Chỉ tiêu chương - (Số câu P2 * 4) - Số câu P3 - Số câu P4
-  let p1CountPerChapter = targetTotalPerChapter.map((target, cIdx) => {
-    const p2Commands = actualP2CountPerChapter[cIdx] * 4;
-    const p3Commands = p3CountPerChapter[cIdx];
-    const p4Commands = p4CountPerChapter[cIdx];
-    return Math.max(0, target - p2Commands - p3Commands - p4Commands);
-  });
-
-  // Đảm bảo tổng số câu Phần I luôn bằng targetP1 (12 hoặc 18)
-  let currentP1Sum = p1CountPerChapter.reduce((a, b) => a + b, 0);
-  if (currentP1Sum < targetP1) {
-    let diff = targetP1 - currentP1Sum;
-    for (let i = 0; i < numActiveChapters && diff > 0; i++) {
-      const cIdx = activeChapterIndices[i];
-      p1CountPerChapter[cIdx]++;
-      diff--;
-    }
-  } else if (currentP1Sum > targetP1) {
-    let diff = currentP1Sum - targetP1;
-    for (let i = numActiveChapters - 1; i >= 0 && diff > 0; i--) {
-      const cIdx = activeChapterIndices[i];
-      if (p1CountPerChapter[cIdx] > 0) {
-        p1CountPerChapter[cIdx]--;
-        diff--;
-      }
-    }
-  }
-
-  // 4. Phân bổ mức độ nhận thức Part 1 chuẩn xác theo số điểm yêu cầu:
   const targetP1Cog = isPeriodic1011 
     ? (config1011?.p1 || { know: 8, understand: 4, apply: 0 })
     : (config12?.p1 || { know: 12, understand: 4, apply: 2 });
@@ -818,8 +954,8 @@ export const generateMatrix = (
       part4: sumP4,
       grandTotal,
       ratio: {
-        know: sumP1.know + sumP2.know + (sumP4?.know || 0),
-        understand: sumP1.understand + sumP2.understand + (sumP4?.understand || 0),
+        know: sumP1.know + sumP2.know + sumP3.know + (sumP4?.know || 0),
+        understand: sumP1.understand + sumP2.understand + sumP3.understand + (sumP4?.understand || 0),
         apply: sumP1.apply + sumP2.apply + sumP3.apply + (sumP4?.apply || 0)
       },
       hasEssay: isPeriodic1011
