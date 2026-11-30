@@ -1362,16 +1362,45 @@ export const MatrixCreator: React.FC<MatrixCreatorProps> = ({
 
                 {/* Extra requirements textarea */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                    Yêu cầu bổ sung cho ma trận (Tùy chọn)
-                  </label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                      Ghi chú / Yêu cầu bổ sung cho ma trận (Tùy chọn)
+                    </label>
+                    <span className="text-[11px] text-indigo-600 font-semibold">
+                      Hỗ trợ tùy chỉnh tỉ lệ điểm: 40% - 30% - 30%, 5:3:2, 50% - 30% - 20%...
+                    </span>
+                  </div>
                   <textarea
                     rows={2}
                     value={extraRequirements}
                     onChange={(e) => setExtraRequirements(e.target.value)}
-                    placeholder="VD: Chú trọng các câu hỏi gắn liền thực tiễn, thí nghiệm hóa học sản xuất, các bài toán nhiệt động học..."
+                    placeholder="VD: Biết 40%, Hiểu 30%, Vận dụng 30% (hoặc tỉ lệ 5:3:2, 4:3:3, chú trọng thực tiễn...)"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs focus:border-indigo-500 outline-none"
                   />
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span className="text-[11px] text-slate-500 font-medium">Tùy chọn nhanh tỉ lệ điểm:</span>
+                    <button
+                      type="button"
+                      onClick={() => setExtraRequirements('Biết 40%, Hiểu 30%, Vận dụng 30%')}
+                      className="px-2 py-0.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded text-[11px] font-bold transition-colors cursor-pointer border border-indigo-200"
+                    >
+                      4:3:3 (Biết 40% - Hiểu 30% - Vận dụng 30%)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setExtraRequirements('Biết 50%, Hiểu 30%, Vận dụng 20%')}
+                      className="px-2 py-0.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded text-[11px] font-bold transition-colors cursor-pointer border border-emerald-200"
+                    >
+                      5:3:2 (Biết 50% - Hiểu 30% - Vận dụng 20%)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setExtraRequirements('Biết 30%, Hiểu 40%, Vận dụng 30%')}
+                      className="px-2 py-0.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded text-[11px] font-bold transition-colors cursor-pointer border border-purple-200"
+                    >
+                      3:4:3 (Biết 30% - Hiểu 40% - Vận dụng 30%)
+                    </button>
+                  </div>
                 </div>
 
                 {/* Footer Buttons */}

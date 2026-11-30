@@ -17,11 +17,19 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
   // SHEET 1: MA TRẬN ĐỀ KIỂM TRA ĐỊNH KÌ (CV 7991)
   // ==========================================
   const matrixRows: any[] = [];
+  const basePoints = specData.totals.totalPoints.grandTotal > 0 ? specData.totals.totalPoints.grandTotal : 10.0;
 
   matrixData.rows.forEach((row, idx) => {
     const rowKnow = row.part1.know + row.part2.know + row.part3.know + (row.part4?.know || 0);
     const rowUnderstand = row.part1.understand + row.part2.understand + row.part3.understand + (row.part4?.understand || 0);
     const rowApply = row.part1.apply + row.part2.apply + row.part3.apply + (row.part4?.apply || 0);
+
+    const rowPoints = 
+      (row.part1.know + row.part1.understand + row.part1.apply) * 0.25 +
+      (row.part2.know + row.part2.understand + row.part2.apply) * 0.25 +
+      (row.part3.know + row.part3.understand + row.part3.apply) * (hasEssay ? 0.5 : 0.25) +
+      (hasEssay && row.part4 ? ((row.part4.know || 0) + (row.part4.understand || 0) + (row.part4.apply || 0)) * 1.0 : 0);
+    const rowPctStr = rowPoints > 0 ? `${((rowPoints / basePoints) * 100).toFixed(1)}%` : '';
 
     const rowCells: any[] = [
       idx + 1,
@@ -49,7 +57,7 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
       rowUnderstand || '',
       rowApply || '',
       row.total || '',
-      row.total ? `${((row.total / (matrixData.totals.grandTotal || baseTotal)) * 100).toFixed(1)}%` : ''
+      rowPctStr
     );
 
     matrixRows.push(rowCells);
@@ -72,6 +80,13 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
       const p4v = chapRows.reduce((s, r) => s + (r.part4?.apply || 0), 0);
       const chapTotal = chapRows.reduce((s, r) => s + r.total, 0);
 
+      const chapPoints = 
+        (p1k + p1u + p1v) * 0.25 +
+        (p2k + p2u + p2v) * 0.25 +
+        (p3k + p3u + p3v) * (hasEssay ? 0.5 : 0.25) +
+        (hasEssay ? (p4k + p4u + p4v) * 1.0 : 0);
+      const chapPctStr = `${((chapPoints / basePoints) * 100).toFixed(1)}%`;
+
       const chapK = p1k + p2k + p3k + p4k;
       const chapU = p1u + p2u + p3u + p4u;
       const chapV = p1v + p2v + p3v + p4v;
@@ -90,7 +105,7 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
         chapU || '',
         chapV || '',
         `${chapTotal} lệnh`,
-        `${((chapTotal / (matrixData.totals.grandTotal || baseTotal)) * 100).toFixed(1)}%`
+        chapPctStr
       );
 
       matrixRows.push(sumCells);
@@ -98,8 +113,8 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
   });
 
   const headerColumns = hasEssay
-    ? ['TT', 'Chủ đề/Chương', 'Nội dung/đơn vị kiến thức', 'Mục chi tiết', 'P1-Biết', 'P1-Hiểu', 'P1-Vận dụng', 'P2-Biết', 'P2-Hiểu', 'P2-Vận dụng', 'P3-Biết', 'P3-Hiểu', 'P3-Vận dụng', 'P4-Biết (TL)', 'P4-Hiểu (TL)', 'P4-Vận dụng (TL)', 'Tổng-Biết', 'Tổng-Hiểu', 'Tổng-Vận dụng', 'Tổng lệnh', 'Tỉ lệ (%)']
-    : ['TT', 'Chủ đề/Chương', 'Nội dung/đơn vị kiến thức', 'Mục chi tiết', 'P1-Biết', 'P1-Hiểu', 'P1-Vận dụng', 'P2-Biết', 'P2-Hiểu', 'P2-Vận dụng', 'P3-Biết', 'P3-Hiểu', 'P3-Vận dụng', 'Tổng-Biết', 'Tổng-Hiểu', 'Tổng-Vận dụng', 'Tổng lệnh', 'Tỉ lệ (%)'];
+    ? ['TT', 'Chủ đề/Chương', 'Nội dung/đơn vị kiến thức', 'Mục chi tiết', 'P1-Biết', 'P1-Hiểu', 'P1-Vận dụng', 'P2-Biết', 'P2-Hiểu', 'P2-Vận dụng', 'P3-Biết', 'P3-Hiểu', 'P3-Vận dụng', 'P4-Biết (TL)', 'P4-Hiểu (TL)', 'P4-Vận dụng (TL)', 'Tổng-Biết', 'Tổng-Hiểu', 'Tổng-Vận dụng', 'Tổng lệnh', 'Tỉ lệ % điểm']
+    : ['TT', 'Chủ đề/Chương', 'Nội dung/đơn vị kiến thức', 'Mục chi tiết', 'P1-Biết', 'P1-Hiểu', 'P1-Vận dụng', 'P2-Biết', 'P2-Hiểu', 'P2-Vận dụng', 'P3-Biết', 'P3-Hiểu', 'P3-Vận dụng', 'Tổng-Biết', 'Tổng-Hiểu', 'Tổng-Vận dụng', 'Tổng lệnh', 'Tỉ lệ % điểm'];
 
   const totalPoints = specData.totals.totalPoints;
   const percentages = specData.totals.percentages;
@@ -151,7 +166,7 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
   );
 
   const footerRow3 = [
-    'Tỉ lệ %', '', '', '',
+    'Tỉ lệ % điểm', '', '', '',
     `${percentages.part1}%`, '', '',
     `${percentages.part2}%`, '', '',
     `${percentages.part3}%`, '', ''
@@ -470,7 +485,7 @@ export const downloadMatrixAndSpecDoc = async (matrixData: MatrixData, customSpe
       cell("Mức độ đánh giá (Số lệnh hỏi)", { columnSpan: hasEssay ? 12 : 9, shading: "CBD5E1", bold: true }),
       cell("Tổng", { columnSpan: 3, shading: "CBD5E1", bold: true }),
       cell("Tổng lệnh", { rowSpan: 3, shading: "E2E8F0", bold: true }),
-      cell("Tỉ lệ %", { rowSpan: 3, shading: "E2E8F0", bold: true })
+      cell("Tỉ lệ % điểm", { rowSpan: 3, shading: "E2E8F0", bold: true })
     ]
   });
 
@@ -527,7 +542,13 @@ export const downloadMatrixAndSpecDoc = async (matrixData: MatrixData, customSpe
       const rKnow = r.part1.know + r.part2.know + r.part3.know + (r.part4?.know || 0);
       const rUnderstand = r.part1.understand + r.part2.understand + r.part3.understand + (r.part4?.understand || 0);
       const rApply = r.part1.apply + r.part2.apply + r.part3.apply + (r.part4?.apply || 0);
-      const pctStr = r.total ? `${((r.total / (matrixData.totals.grandTotal || baseTotal)) * 100).toFixed(1)}%` : '';
+      const basePoints = specData.totals.totalPoints.grandTotal > 0 ? specData.totals.totalPoints.grandTotal : 10.0;
+      const rPoints = 
+        (r.part1.know + r.part1.understand + r.part1.apply) * 0.25 +
+        (r.part2.know + r.part2.understand + r.part2.apply) * 0.25 +
+        (r.part3.know + r.part3.understand + r.part3.apply) * (hasEssay ? 0.5 : 0.25) +
+        (hasEssay && r.part4 ? ((r.part4.know || 0) + (r.part4.understand || 0) + (r.part4.apply || 0)) * 1.0 : 0);
+      const pctStr = rPoints > 0 ? `${((rPoints / basePoints) * 100).toFixed(1)}%` : '';
 
       const cells = [
         cell(globalRowIdx++),
@@ -566,7 +587,13 @@ export const downloadMatrixAndSpecDoc = async (matrixData: MatrixData, customSpe
     const chapK = chapP1K + chapP2K + chapP3K + chapP4K;
     const chapU = chapP1U + chapP2U + chapP3U + chapP4U;
     const chapA = chapP1A + chapP2A + chapP3A + chapP4A;
-    const chapPct = `${((chapTotalCmds / (matrixData.totals.grandTotal || baseTotal)) * 100).toFixed(1)}%`;
+    const basePoints = specData.totals.totalPoints.grandTotal > 0 ? specData.totals.totalPoints.grandTotal : 10.0;
+    const chapPoints = 
+      (chapP1K + chapP1U + chapP1A) * 0.25 +
+      (chapP2K + chapP2U + chapP2A) * 0.25 +
+      (chapP3K + chapP3U + chapP3A) * (hasEssay ? 0.5 : 0.25) +
+      (hasEssay ? (chapP4K + chapP4U + chapP4A) * 1.0 : 0);
+    const chapPct = `${((chapPoints / basePoints) * 100).toFixed(1)}%`;
 
     const summaryCells = [
       cell(`Tổng cộng ${chapterName}`, { columnSpan: 4, bold: true, alignment: AlignmentType.RIGHT, shading: 'EEF2FF', color: '1E1B4B' }),

@@ -104,6 +104,234 @@ function distributeCognitiveMulti(
   }));
 }
 
+export interface ParsedCognitiveRatio {
+  knowPct: number;
+  understandPct: number;
+  applyPct: number;
+  knowPts: number;
+  understandPts: number;
+  applyPts: number;
+}
+
+/**
+ * Phân tích và trích xuất tỉ lệ % số điểm mà người dùng nhập trong "Ghi chú yêu cầu bổ sung"
+ * Hỗ trợ các định dạng:
+ * - "Biết 40%, Hiểu 30%, Vận dụng 30%"
+ * - "Tỉ lệ điểm: Biết 50%, Hiểu 30%, Vận dụng 20%"
+ * - "Tỉ lệ 4:3:3", "Tỉ lệ 5:3:2", "4:3:3", "50:30:20"
+ * - "Biết 4 điểm, Hiểu 3 điểm, Vận dụng 3 điểm" hoặc "Biết 4đ, Hiểu 3đ, Vận dụng 3đ"
+ */
+export function parseCognitiveRatioFromExtraReq(extraReq?: string): ParsedCognitiveRatio | null {
+  if (!extraReq || !extraReq.trim()) return null;
+  const text = extraReq.trim();
+
+  // Pattern 1: Tìm rõ ràng từ khóa "Biết", "Hiểu", "Vận dụng" với số kèm theo
+  const knowMatch = text.match(/biết\s*[:\s=]*(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?/i) ||
+                    text.match(/(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?\s*biết/i);
+  const understandMatch = text.match(/hiểu\s*[:\s=]*(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?/i) ||
+                          text.match(/(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?\s*hiểu/i);
+  const applyMatch = text.match(/vận\s*dụng\s*[:\s=]*(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?/i) ||
+                     text.match(/(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?\s*vận\s*dụng/i);
+
+  if (knowMatch && understandMatch && applyMatch) {
+    const k = parseFloat(knowMatch[1].replace(',', '.'));
+    const u = parseFloat(understandMatch[1].replace(',', '.'));
+    const a = parseFloat(applyMatch[1].replace(',', '.'));
+
+    const sum = k + u + a;
+    if (Math.abs(sum - 100) < 1.0) {
+      return {
+        knowPct: Math.round(k),
+        understandPct: Math.round(u),
+        applyPct: Math.round(a),
+        knowPts: Math.round(k * 10) / 100,
+        understandPts: Math.round(u * 10) / 100,
+        applyPts: Math.round(a * 10) / 100,
+      };
+    }
+    if (Math.abs(sum - 10) < 0.2) {
+      return {
+        knowPct: Math.round(k * 10),
+        understandPct: Math.round(u * 10),
+        applyPct: Math.round(a * 10),
+        knowPts: k,
+        understandPts: u,
+        applyPts: a,
+      };
+    }
+  }
+
+  // Pattern 2: Dạng tỉ lệ 3 số ngăn cách bởi dấu : hoặc - hoặc /
+  const ratioMatch = text.match(/(?:tỉ\s*lệ|tỉ\s*lệ\s*điểm|tỉ\s*lệ\s*%|tỷ\s*lệ)?[:\s]*(\d+)\s*[:\/\-]\s*(\d+)\s*[:\/\-]\s*(\d+)/i);
+  if (ratioMatch) {
+    const k = parseFloat(ratioMatch[1]);
+    const u = parseFloat(ratioMatch[2]);
+    const a = parseFloat(ratioMatch[3]);
+    const sum = k + u + a;
+
+    if (Math.abs(sum - 100) < 1.0) {
+      return {
+        knowPct: Math.round(k),
+        understandPct: Math.round(u),
+        applyPct: Math.round(a),
+        knowPts: Math.round(k * 10) / 100,
+        understandPts: Math.round(u * 10) / 100,
+        applyPts: Math.round(a * 10) / 100,
+      };
+    }
+    if (Math.abs(sum - 10) < 0.2) {
+      return {
+        knowPct: Math.round(k * 10),
+        understandPct: Math.round(u * 10),
+        applyPct: Math.round(a * 10),
+        knowPts: k,
+        understandPts: u,
+        applyPts: a,
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Tìm phân bổ lệnh hỏi tối ưu cho lớp 10, 11 định kì (27 lệnh, 10.0 điểm) để đạt đúng số điểm mục tiêu
+ */
+function solveCognitiveDistribution1011(targetK_pts: number, targetU_pts: number, targetA_pts: number) {
+  let best = {
+    p1: { know: 8, understand: 4, apply: 0 },
+    p2PerQuestion: { know: 2, understand: 2, apply: 0 },
+    p3: { know: 0, understand: 0, apply: 4 },
+    p4: { know: 1, understand: 1, apply: 1 }
+  };
+  let minDiff = 999999;
+
+  for (let k4 = 0; k4 <= 3; k4++) {
+    for (let u4 = 0; u4 <= 3 - k4; u4++) {
+      const a4 = 3 - k4 - u4;
+
+      const p2Options = [
+        { know: 2, understand: 2, apply: 0 },
+        { know: 1, understand: 2, apply: 1 },
+        { know: 3, understand: 1, apply: 0 },
+        { know: 1, understand: 3, apply: 0 },
+        { know: 2, understand: 1, apply: 1 },
+        { know: 0, understand: 2, apply: 2 }
+      ];
+
+      for (const p2q of p2Options) {
+        const k2 = p2q.know * 2;
+        const u2 = p2q.understand * 2;
+        const a2 = p2q.apply * 2;
+
+        const p3Options = [
+          { know: 0, understand: 0, apply: 4 },
+          { know: 0, understand: 1, apply: 3 },
+          { know: 0, understand: 2, apply: 2 },
+          { know: 0, understand: 3, apply: 1 }
+        ];
+
+        for (const p3 of p3Options) {
+          const otherK_pts = (k2 * 0.25) + (p3.know * 0.5) + (k4 * 1.0);
+          const otherU_pts = (u2 * 0.25) + (p3.understand * 0.5) + (u4 * 1.0);
+          const otherA_pts = (a2 * 0.25) + (p3.apply * 0.5) + (a4 * 1.0);
+
+          const remK_pts = targetK_pts - otherK_pts;
+          const remU_pts = targetU_pts - otherU_pts;
+          const remA_pts = targetA_pts - otherA_pts;
+
+          const k1 = Math.round(remK_pts / 0.25);
+          const u1 = Math.round(remU_pts / 0.25);
+          const a1 = Math.round(remA_pts / 0.25);
+
+          if (k1 >= 0 && u1 >= 0 && a1 >= 0 && (k1 + u1 + a1 === 12)) {
+            const actK = otherK_pts + k1 * 0.25;
+            const actU = otherU_pts + u1 * 0.25;
+            const actA = otherA_pts + a1 * 0.25;
+            const diff = Math.abs(actK - targetK_pts) + Math.abs(actU - targetU_pts) + Math.abs(actA - targetA_pts);
+
+            if (diff < minDiff) {
+              minDiff = diff;
+              best = {
+                p1: { know: k1, understand: u1, apply: a1 },
+                p2PerQuestion: p2q,
+                p3,
+                p4: { know: k4, understand: u4, apply: a4 }
+              };
+              if (diff < 0.001) return best;
+            }
+          }
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Tìm phân bổ lệnh hỏi tối ưu cho lớp 12 / đề 40 lệnh (40 lệnh, 10.0 điểm) để đạt đúng số điểm mục tiêu
+ */
+function solveCognitiveDistribution12(targetK_pts: number, targetU_pts: number, targetA_pts: number) {
+  let best = {
+    p1: { know: 12, understand: 4, apply: 2 },
+    p2PerQuestion: { know: 1, understand: 2, apply: 1 },
+    p3: { know: 0, understand: 0, apply: 6 }
+  };
+  let minDiff = 999999;
+
+  const p3Options = [
+    { know: 0, understand: 0, apply: 6 },
+    { know: 0, understand: 1, apply: 5 },
+    { know: 0, understand: 2, apply: 4 }
+  ];
+
+  for (let k2 = 0; k2 <= 12; k2++) {
+    for (let u2 = 0; u2 <= 16 - k2; u2++) {
+      const a2 = 16 - k2 - u2;
+      if (a2 < 0) continue;
+
+      for (const p3 of p3Options) {
+        const otherK_pts = (k2 * 0.25) + (p3.know * 0.25);
+        const otherU_pts = (u2 * 0.25) + (p3.understand * 0.25);
+        const otherA_pts = (a2 * 0.25) + (p3.apply * 0.25);
+
+        const remK_pts = targetK_pts - otherK_pts;
+        const remU_pts = targetU_pts - otherU_pts;
+        const remA_pts = targetA_pts - otherA_pts;
+
+        const k1 = Math.round(remK_pts / 0.25);
+        const u1 = Math.round(remU_pts / 0.25);
+        const a1 = Math.round(remA_pts / 0.25);
+
+        if (k1 >= 0 && u1 >= 0 && a1 >= 0 && (k1 + u1 + a1 === 18)) {
+          const actK = otherK_pts + k1 * 0.25;
+          const actU = otherU_pts + u1 * 0.25;
+          const actA = otherA_pts + a1 * 0.25;
+          const diff = Math.abs(actK - targetK_pts) + Math.abs(actU - targetU_pts) + Math.abs(actA - targetA_pts);
+
+          const p2DistScore = Math.abs(k2 - 4) + Math.abs(u2 - 8) + Math.abs(a2 - 4);
+          const score = diff * 1000 + p2DistScore;
+
+          if (score < minDiff) {
+            minDiff = score;
+            const k2q = Math.round(k2 / 4);
+            const a2q = Math.round(a2 / 4);
+            const u2q = 4 - k2q - a2q;
+
+            best = {
+              p1: { know: k1, understand: u1, apply: a1 },
+              p2PerQuestion: { know: k2q, understand: u2q, apply: a2q },
+              p3
+            };
+            if (diff < 0.001 && p2DistScore === 0) return best;
+          }
+        }
+      }
+    }
+  }
+  return best;
+}
+
 export const generateMatrix = (
   grade: Grade, 
   chapters: Chapter[], 
@@ -113,36 +341,39 @@ export const generateMatrix = (
   // Kiểm tra định dạng: Lớp 10, 11 kiểm tra định kì (giữa và cuối học kì) theo DINH DANG DE LOP 10-LOP11.docx
   const isPeriodic1011 = isPeriodicExamGrade10or11(grade, examType);
 
-  // Cấu hình chỉ tiêu số câu và số lệnh hỏi
-  // Định kì Lớp 10, 11 (21 câu - 27 lệnh - 10 điểm - Chuẩn 40% Biết, 30% Hiểu, 30% Vận dụng):
-  // - P1: 12 câu trắc nghiệm 4 lựa chọn (12 lệnh = 3.0đ: 8 Biết, 4 Hiểu)
-  // - P2: 2 câu Đúng/Sai (8 lệnh = 2.0đ: 4 Biết, 4 Hiểu) [Mỗi câu: 2 Biết, 2 Hiểu]
-  // - P3: 4 câu trả lời ngắn (4 lệnh = 2.0đ: 4 Vận dụng)
-  // - P4: 3 câu Tự luận (3 lệnh = 3.0đ: 1 Biết, 1 Hiểu, 1 Vận dụng)
-  // -> Tổng điểm: Biết 4.0đ (40%), Hiểu 3.0đ (30%), Vận dụng 3.0đ (30%)
-  // Đề chuẩn 40 lệnh (Lớp 12 tốt nghiệp THPT hoặc kiểm tra thường xuyên - Chuẩn 40% Biết, 30% Hiểu, 30% Vận dụng):
-  // - P1: 18 câu (18 lệnh = 4.5đ: 12 Biết, 4 Hiểu, 2 Vận dụng)
-  // - P2: 4 câu (16 lệnh = 4.0đ: 4 Biết, 8 Hiểu, 4 Vận dụng) [Mỗi câu: 1 Biết, 2 Hiểu, 1 Vận dụng]
-  // - P3: 6 câu (6 lệnh = 1.5đ: 6 Vận dụng)
-  // -> Tổng điểm: Biết 4.0đ (40%), Hiểu 3.0đ (30%), Vận dụng 3.0đ (30%)
+  // Phân tích tỉ lệ % số điểm mong muốn từ "Ghi chú yêu cầu bổ sung" (mặc định: Biết 40% (4.0đ), Hiểu 30% (3.0đ), Vận dụng 30% (3.0đ))
+  const customRatio = parseCognitiveRatioFromExtraReq(extraReq);
+  const targetKnowPts = customRatio ? customRatio.knowPts : 4.0;
+  const targetUnderstandPts = customRatio ? customRatio.understandPts : 3.0;
+  const targetApplyPts = customRatio ? customRatio.applyPts : 3.0;
+
+  // Tính toán phân bổ số câu, mức độ nhận thức chuẩn xác theo % số điểm yêu cầu
+  const config1011 = isPeriodic1011 ? solveCognitiveDistribution1011(targetKnowPts, targetUnderstandPts, targetApplyPts) : null;
+  const config12 = !isPeriodic1011 ? solveCognitiveDistribution12(targetKnowPts, targetUnderstandPts, targetApplyPts) : null;
+
   const targetP1 = isPeriodic1011 ? 12 : 18;
   const targetP2Hosts = isPeriodic1011 ? 2 : 4;
   const targetP3 = isPeriodic1011 ? 4 : 6;
   const targetP4 = isPeriodic1011 ? 3 : 0;
   const targetTotalCommands = isPeriodic1011 ? 27 : 40;
 
-  // Cấu trúc cho mỗi câu Phần II:
-  // Lớp 10, 11 định kì: 2 Biết, 2 Hiểu, 0 Vận dụng (Tổng 4 lệnh)
-  // Lớp 12: 1 Biết, 2 Hiểu, 1 Vận dụng (Tổng 4 lệnh)
+  // Cấu trúc cho mỗi câu Phần II
   const p2PerQuestion: CognitiveLevel = isPeriodic1011 
-    ? { know: 2, understand: 2, apply: 0 } 
-    : { know: 1, understand: 2, apply: 1 };
+    ? (config1011?.p2PerQuestion || { know: 2, understand: 2, apply: 0 })
+    : (config12?.p2PerQuestion || { know: 1, understand: 2, apply: 1 });
 
   // Sắp xếp các chương và các bài học trong từng chương theo đúng thứ tự chuẩn SGK
   const sortedChapters = sortChaptersByCurriculum(chapters, grade);
   const numChapters = sortedChapters.length;
 
   if (numChapters === 0) {
+    const emptyP1 = isPeriodic1011 ? config1011!.p1 : config12!.p1;
+    const emptyP2 = isPeriodic1011 
+      ? { know: p2PerQuestion.know * 2, understand: p2PerQuestion.understand * 2, apply: p2PerQuestion.apply * 2 }
+      : { know: p2PerQuestion.know * 4, understand: p2PerQuestion.understand * 4, apply: p2PerQuestion.apply * 4 };
+    const emptyP3 = isPeriodic1011 ? config1011!.p3 : config12!.p3;
+    const emptyP4 = isPeriodic1011 ? config1011!.p4 : undefined;
+
     return {
       grade,
       examType,
@@ -150,19 +381,27 @@ export const generateMatrix = (
       extraRequirements: extraReq,
       rows: [],
       totals: isPeriodic1011 ? {
-        part1: { know: 8, understand: 4, apply: 0 },
-        part2: { know: 4, understand: 4, apply: 0 },
-        part3: { know: 0, understand: 0, apply: 4 },
-        part4: { know: 1, understand: 1, apply: 1 },
+        part1: emptyP1,
+        part2: emptyP2,
+        part3: emptyP3,
+        part4: emptyP4,
         grandTotal: 27,
-        ratio: { know: 13, understand: 9, apply: 5 },
+        ratio: {
+          know: emptyP1.know + emptyP2.know + (emptyP4?.know || 0),
+          understand: emptyP1.understand + emptyP2.understand + (emptyP4?.understand || 0),
+          apply: emptyP1.apply + emptyP2.apply + emptyP3.apply + (emptyP4?.apply || 0)
+        },
         hasEssay: true
       } : {
-        part1: { know: 12, understand: 4, apply: 2 },
-        part2: { know: 4, understand: 8, apply: 4 },
-        part3: { know: 0, understand: 0, apply: 6 },
+        part1: emptyP1,
+        part2: emptyP2,
+        part3: emptyP3,
         grandTotal: 40,
-        ratio: { know: 16, understand: 12, apply: 12 },
+        ratio: {
+          know: emptyP1.know + emptyP2.know,
+          understand: emptyP1.understand + emptyP2.understand,
+          apply: emptyP1.apply + emptyP2.apply + emptyP3.apply
+        },
         hasEssay: false
       }
     };
@@ -307,13 +546,22 @@ export const generateMatrix = (
   const actualP2CountPerChapter = chapterSubItems.map(items => items.filter(it => it.isP2Host).length);
 
   // Phần III: 4 câu (lớp 10, 11 định kì) hoặc 6 câu (lớp 12)
+  const targetP3Cog = isPeriodic1011 ? (config1011?.p3 || { know: 0, understand: 0, apply: 4 }) : (config12?.p3 || { know: 0, understand: 0, apply: 6 });
   const p3CountPerChapter = new Array(numChapters).fill(0);
   const p3CountPerActiveChap = distribute(targetP3, numActiveChapters);
   activeChapterIndices.forEach((cIdx, aIdx) => {
     p3CountPerChapter[cIdx] = p3CountPerActiveChap[aIdx];
   });
 
+  const activeP3Counts = activeChapterIndices.map(cIdx => p3CountPerChapter[cIdx]);
+  const activeP3Cog = distributeCognitiveMulti(activeP3Counts, targetP3Cog.know, targetP3Cog.understand, targetP3Cog.apply);
+  const p3CognitivePerChapter: { know: number; understand: number; apply: number }[] = new Array(numChapters).fill(null).map(() => ({ know: 0, understand: 0, apply: 0 }));
+  activeChapterIndices.forEach((cIdx, aIdx) => {
+    p3CognitivePerChapter[cIdx] = activeP3Cog[aIdx];
+  });
+
   // Phần IV (Tự luận): 3 câu (lớp 10, 11 định kì) hoặc 0 câu (lớp 12)
+  const targetP4Cog = isPeriodic1011 ? (config1011?.p4 || { know: 1, understand: 1, apply: 1 }) : { know: 0, understand: 0, apply: 0 };
   const p4CountPerChapter = new Array(numChapters).fill(0);
   const p4CountPerActiveChap = distribute(targetP4, numActiveChapters);
   activeChapterIndices.forEach((cIdx, aIdx) => {
@@ -321,7 +569,7 @@ export const generateMatrix = (
   });
 
   const activeP4Counts = activeChapterIndices.map(cIdx => p4CountPerChapter[cIdx]);
-  const activeP4Cog = distributeCognitiveMulti(activeP4Counts, 1, 1, 1);
+  const activeP4Cog = distributeCognitiveMulti(activeP4Counts, targetP4Cog.know, targetP4Cog.understand, targetP4Cog.apply);
   const p4CognitivePerChapter: { know: number; understand: number; apply: number }[] = new Array(numChapters).fill(null).map(() => ({ know: 0, understand: 0, apply: 0 }));
   activeChapterIndices.forEach((cIdx, aIdx) => {
     p4CognitivePerChapter[cIdx] = activeP4Cog[aIdx];
@@ -355,13 +603,12 @@ export const generateMatrix = (
     }
   }
 
-  // 4. Phân bổ mức độ nhận thức Part 1:
-  // Lớp 10,11 định kì: 12 câu (8 Biết, 4 Hiểu, 0 Vận dụng)
-  // Lớp 12: 18 câu (12 Biết, 4 Hiểu, 2 Vận dụng)
+  // 4. Phân bổ mức độ nhận thức Part 1 chuẩn xác theo số điểm yêu cầu:
+  const targetP1Cog = isPeriodic1011 
+    ? (config1011?.p1 || { know: 8, understand: 4, apply: 0 })
+    : (config12?.p1 || { know: 12, understand: 4, apply: 2 });
   const activeP1Counts = activeChapterIndices.map(cIdx => p1CountPerChapter[cIdx]);
-  const activeP1Cog = isPeriodic1011
-    ? distributeCognitiveMulti(activeP1Counts, 8, 4, 0)
-    : distributeCognitiveMulti(activeP1Counts, 12, 4, 2);
+  const activeP1Cog = distributeCognitiveMulti(activeP1Counts, targetP1Cog.know, targetP1Cog.understand, targetP1Cog.apply);
   const p1CognitivePerChapter: { know: number; understand: number; apply: number }[] = new Array(numChapters).fill(null).map(() => ({ know: 0, understand: 0, apply: 0 }));
   activeChapterIndices.forEach((cIdx, aIdx) => {
     p1CognitivePerChapter[cIdx] = activeP1Cog[aIdx];
@@ -375,6 +622,7 @@ export const generateMatrix = (
     if (items.length === 0) return;
 
     const p1Cog = p1CognitivePerChapter[cIdx] || { know: 0, understand: 0, apply: 0 };
+    const p3Cog = p3CognitivePerChapter[cIdx] || { know: 0, understand: 0, apply: 0 };
     const p3Count = p3CountPerChapter[cIdx] || 0;
     const p4Cog = p4CognitivePerChapter[cIdx] || { know: 0, understand: 0, apply: 0 };
 
@@ -393,8 +641,10 @@ export const generateMatrix = (
     for (let i = 0; i < p1Cog.understand; i++) tokens.push({ part: 'part1', level: 'understand' });
     for (let i = 0; i < p1Cog.apply; i++) tokens.push({ part: 'part1', level: 'apply' });
 
-    // Part 3 (Luôn là Vận dụng)
-    for (let i = 0; i < p3Count; i++) tokens.push({ part: 'part3', level: 'apply' });
+    // Part 3
+    for (let i = 0; i < p3Cog.know; i++) tokens.push({ part: 'part3', level: 'know' });
+    for (let i = 0; i < p3Cog.understand; i++) tokens.push({ part: 'part3', level: 'understand' });
+    for (let i = 0; i < (p3Cog.apply || (p3Count - p3Cog.know - p3Cog.understand)); i++) tokens.push({ part: 'part3', level: 'apply' });
 
     // Part 4 (Tự luận - nếu có)
     if (isPeriodic1011 && p4Cog) {

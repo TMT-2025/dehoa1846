@@ -478,7 +478,7 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                 </th>
                 <th colSpan={3} className="border border-black p-2 bg-[#f1f5f9]">Tổng</th>
                 <th rowSpan={3} className="border border-black p-2 w-14 bg-[#f8fafc]">Tổng lệnh</th>
-                <th rowSpan={3} className="border border-black p-2 w-14 bg-[#f8fafc]">Tỉ lệ %</th>
+                <th rowSpan={3} className="border border-black p-2 w-14 bg-[#f8fafc]" title="Tỉ lệ % theo số điểm">Tỉ lệ % điểm</th>
               </tr>
               <tr className="bg-[#f8fafc] font-bold text-slate-900">
                 <th colSpan={3} className="border border-black p-1.5 bg-[#fefce8] text-amber-950">
@@ -534,6 +534,14 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                 const rowKnow = row.part1.know + row.part2.know + row.part3.know + (row.part4?.know || 0);
                 const rowUnderstand = row.part1.understand + row.part2.understand + row.part3.understand + (row.part4?.understand || 0);
                 const rowApply = row.part1.apply + row.part2.apply + row.part3.apply + (row.part4?.apply || 0);
+
+                const basePoints = specData.totals.totalPoints.grandTotal > 0 ? specData.totals.totalPoints.grandTotal : 10.0;
+                const rowPoints = 
+                  (row.part1.know + row.part1.understand + row.part1.apply) * 0.25 +
+                  (row.part2.know + row.part2.understand + row.part2.apply) * 0.25 +
+                  (row.part3.know + row.part3.understand + row.part3.apply) * (hasEssay ? 0.5 : 0.25) +
+                  (hasEssay && row.part4 ? ((row.part4.know || 0) + (row.part4.understand || 0) + (row.part4.apply || 0)) * 1.0 : 0);
+                const rowPointsPct = rowPoints > 0 ? `${((rowPoints / basePoints) * 100).toFixed(1)}%` : '';
 
                 return (
                   <React.Fragment key={`row-frag-${idx}`}>
@@ -676,12 +684,19 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                         {row.total || ''}
                       </td>
                       <td className="border border-black p-1 font-bold bg-[#f8fafc] text-slate-600">
-                        {row.total ? `${((row.total / (currentData.totals.grandTotal || standardCommands)) * 100).toFixed(1)}%` : ''}
+                        {rowPointsPct}
                       </td>
                     </tr>
 
                     {/* Summary Row After Each Chapter */}
-                    {isLastInChapter && chapSum && (
+                    {isLastInChapter && chapSum && (() => {
+                      const chapPoints = 
+                        (chapSum.p1.know + chapSum.p1.understand + chapSum.p1.apply) * 0.25 +
+                        (chapSum.p2.know + chapSum.p2.understand + chapSum.p2.apply) * 0.25 +
+                        (chapSum.p3.know + chapSum.p3.understand + chapSum.p3.apply) * (hasEssay ? 0.5 : 0.25) +
+                        (hasEssay ? ((chapSum.p4.know || 0) + (chapSum.p4.understand || 0) + (chapSum.p4.apply || 0)) * 1.0 : 0);
+                      const chapPct = `${((chapPoints / basePoints) * 100).toFixed(1)}%`;
+                      return (
                       <tr className="bg-indigo-50/90 font-bold text-slate-900 border-b-2 border-indigo-400">
                         <td colSpan={4} className="border border-black p-2 text-right font-black uppercase tracking-wider text-[10px] bg-indigo-100/80 text-indigo-950">
                           Tổng cộng {row.content}
@@ -721,10 +736,11 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                           {chapSum.total} lệnh
                         </td>
                         <td className="border border-black p-1 text-xs font-black bg-indigo-200 text-indigo-950">
-                          {((chapSum.total / (currentData.totals.grandTotal || standardCommands)) * 100).toFixed(1)}%
+                          {chapPct}
                         </td>
                       </tr>
-                    )}
+                      );
+                    })()}
                   </React.Fragment>
                 );
               })}
