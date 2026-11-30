@@ -57,6 +57,7 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
       rowUnderstand || '',
       rowApply || '',
       row.total || '',
+      rowPoints > 0 ? (Math.round(rowPoints * 100) / 100) : '',
       rowPctStr
     );
 
@@ -105,6 +106,7 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
         chapU || '',
         chapV || '',
         `${chapTotal} lệnh`,
+        Math.round(chapPoints * 100) / 100,
         chapPctStr
       );
 
@@ -113,8 +115,8 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
   });
 
   const headerColumns = hasEssay
-    ? ['TT', 'Chủ đề/Chương', 'Nội dung/đơn vị kiến thức', 'Mục chi tiết', 'P1-Biết', 'P1-Hiểu', 'P1-Vận dụng', 'P2-Biết', 'P2-Hiểu', 'P2-Vận dụng', 'P3-Biết', 'P3-Hiểu', 'P3-Vận dụng', 'P4-Biết (TL)', 'P4-Hiểu (TL)', 'P4-Vận dụng (TL)', 'Tổng-Biết', 'Tổng-Hiểu', 'Tổng-Vận dụng', 'Tổng lệnh', 'Tỉ lệ % điểm']
-    : ['TT', 'Chủ đề/Chương', 'Nội dung/đơn vị kiến thức', 'Mục chi tiết', 'P1-Biết', 'P1-Hiểu', 'P1-Vận dụng', 'P2-Biết', 'P2-Hiểu', 'P2-Vận dụng', 'P3-Biết', 'P3-Hiểu', 'P3-Vận dụng', 'Tổng-Biết', 'Tổng-Hiểu', 'Tổng-Vận dụng', 'Tổng lệnh', 'Tỉ lệ % điểm'];
+    ? ['TT', 'Chủ đề/Chương', 'Nội dung/đơn vị kiến thức', 'Mục chi tiết', 'P1-Biết', 'P1-Hiểu', 'P1-Vận dụng', 'P2-Biết', 'P2-Hiểu', 'P2-Vận dụng', 'P3-Biết', 'P3-Hiểu', 'P3-Vận dụng', 'P4-Biết (TL)', 'P4-Hiểu (TL)', 'P4-Vận dụng (TL)', 'Tổng-Biết', 'Tổng-Hiểu', 'Tổng-Vận dụng', 'Tổng lệnh', 'Tổng điểm', 'Tỉ lệ % điểm']
+    : ['TT', 'Chủ đề/Chương', 'Nội dung/đơn vị kiến thức', 'Mục chi tiết', 'P1-Biết', 'P1-Hiểu', 'P1-Vận dụng', 'P2-Biết', 'P2-Hiểu', 'P2-Vận dụng', 'P3-Biết', 'P3-Hiểu', 'P3-Vận dụng', 'Tổng-Biết', 'Tổng-Hiểu', 'Tổng-Vận dụng', 'Tổng lệnh', 'Tổng điểm', 'Tỉ lệ % điểm'];
 
   const totalPoints = specData.totals.totalPoints;
   const percentages = specData.totals.percentages;
@@ -137,6 +139,7 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
     matrixData.totals.ratio.understand,
     matrixData.totals.ratio.apply,
     matrixData.totals.grandTotal,
+    Math.round((totalPoints.grandTotal ?? 10.0) * 100) / 100,
     '100%'
   );
 
@@ -162,6 +165,7 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
     formatPt(totalPoints.understand),
     formatPt(totalPoints.apply),
     formatPt(totalPoints.grandTotal ?? 10.0, ' điểm'),
+    '',
     ''
   );
 
@@ -179,6 +183,7 @@ export const exportMatrixToExcel = (matrixData: MatrixData, customSpecData?: Spe
     `${percentages.understand}%`,
     `${percentages.apply}%`,
     `${totalPercent}%`,
+    '100%',
     ''
   );
 
@@ -485,6 +490,7 @@ export const downloadMatrixAndSpecDoc = async (matrixData: MatrixData, customSpe
       cell("Mức độ đánh giá (Số lệnh hỏi)", { columnSpan: hasEssay ? 12 : 9, shading: "CBD5E1", bold: true }),
       cell("Tổng", { columnSpan: 3, shading: "CBD5E1", bold: true }),
       cell("Tổng lệnh", { rowSpan: 3, shading: "E2E8F0", bold: true }),
+      cell("Tổng điểm", { rowSpan: 3, shading: "FEF3C7", bold: true }),
       cell("Tỉ lệ % điểm", { rowSpan: 3, shading: "E2E8F0", bold: true })
     ]
   });
@@ -577,6 +583,7 @@ export const downloadMatrixAndSpecDoc = async (matrixData: MatrixData, customSpe
         cell(rUnderstand || ''),
         cell(rApply || ''),
         cell(r.total || '', { bold: true }),
+        cell(rPoints > 0 ? formatPt(rPoints) : '', { bold: true, shading: 'FEF9C3' }),
         cell(pctStr)
       );
 
@@ -619,6 +626,7 @@ export const downloadMatrixAndSpecDoc = async (matrixData: MatrixData, customSpe
       cell(chapU || '', { bold: true, shading: 'EEF2FF' }),
       cell(chapA || '', { bold: true, shading: 'EEF2FF' }),
       cell(`${chapTotalCmds} lệnh`, { bold: true, shading: 'E0E7FF' }),
+      cell(formatPt(chapPoints), { bold: true, shading: 'FEF3C7', color: '78350F' }),
       cell(chapPct, { bold: true, shading: 'E0E7FF' })
     );
 
@@ -650,6 +658,7 @@ export const downloadMatrixAndSpecDoc = async (matrixData: MatrixData, customSpe
     cell(matrixData.totals.ratio.understand, { bold: true, shading: 'CBD5E1' }),
     cell(matrixData.totals.ratio.apply, { bold: true, shading: 'CBD5E1' }),
     cell(matrixData.totals.grandTotal, { bold: true, shading: 'CBD5E1' }),
+    cell(formatPt(totalPoints.grandTotal ?? 10.0, ' điểm'), { bold: true, shading: 'FEF3C7', color: '78350F' }),
     cell('100%', { bold: true, shading: 'CBD5E1' })
   );
 
@@ -667,8 +676,7 @@ export const downloadMatrixAndSpecDoc = async (matrixData: MatrixData, customSpe
     cell(formatPt(totalPoints.know), { bold: true, shading: 'E2E8F0' }),
     cell(formatPt(totalPoints.understand), { bold: true, shading: 'E2E8F0' }),
     cell(formatPt(totalPoints.apply), { bold: true, shading: 'E2E8F0' }),
-    cell(formatPt(totalPoints.grandTotal ?? 10.0, ' điểm'), { bold: true, shading: 'E0E7FF', color: '3730A3' }),
-    cell('', { shading: 'E2E8F0' })
+    cell(formatPt(totalPoints.grandTotal ?? 10.0, ' điểm'), { columnSpan: 3, bold: true, shading: 'E0E7FF', color: '3730A3' })
   );
 
   // Footer 3: Tỉ lệ % điểm
@@ -685,8 +693,7 @@ export const downloadMatrixAndSpecDoc = async (matrixData: MatrixData, customSpe
     cell(`${percentages.know}%`, { bold: true, shading: 'F1F5F9' }),
     cell(`${percentages.understand}%`, { bold: true, shading: 'F1F5F9' }),
     cell(`${percentages.apply}%`, { bold: true, shading: 'F1F5F9' }),
-    cell(`${totalPercent}%`, { bold: true, shading: 'E0E7FF', color: '3730A3' }),
-    cell('', { shading: 'F1F5F9' })
+    cell(`${totalPercent}%`, { columnSpan: 3, bold: true, shading: 'E0E7FF', color: '3730A3' })
   );
 
   children.push(new Table({

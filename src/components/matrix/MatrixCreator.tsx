@@ -669,6 +669,45 @@ export const MatrixCreator: React.FC<MatrixCreatorProps> = ({
     }, 400);
   };
 
+  const handleApplyExtraRequirements = (newReq: string) => {
+    setExtraRequirements(newReq);
+    const lessonsToUse = editableLessons;
+    const sortedChapters = sortChaptersByCurriculum(selectedChapters, activeGrade);
+    const customChapters = isCustomMode 
+      ? [{
+          id: 'custom_main',
+          name: customChapterName,
+          lessons: sortLessonsByNumber(lessonsToUse.filter(l => l.subItems && l.subItems.length > 0))
+        }]
+      : sortedChapters.map(chapter => ({
+          ...chapter,
+          lessons: sortLessonsByNumber(lessonsToUse.filter(el => 
+            (chapter.lessons.some(cl => cl.id === el.id) || el.id.startsWith('custom_')) &&
+            el.subItems && el.subItems.length > 0
+          ))
+        }));
+
+    const data = generateMatrix(activeGrade, customChapters, examType, newReq);
+    setMatrixData(data);
+
+    if (editingConfigId) {
+      const updatedConfig: SavedConfig = {
+        id: editingConfigId,
+        name: editingConfigName || `Ma trận ${activeGrade} - ${examType}`,
+        timestamp: Date.now(),
+        grade: activeGrade,
+        selectedChapters,
+        examType,
+        editableLessons: lessonsToUse,
+        extraRequirements: newReq,
+        isCustomMode,
+        customChapterName,
+        generatedMatrix: data
+      };
+      saveMatrixConfig(updatedConfig);
+    }
+  };
+
   const handleSaveConfig = () => {
     if (!activeGrade) return;
 
@@ -1450,6 +1489,7 @@ export const MatrixCreator: React.FC<MatrixCreatorProps> = ({
           <MatrixDisplay
             data={matrixData}
             onUpdateMatrixData={(updated) => setMatrixData(updated)}
+            onUpdateExtraRequirements={handleApplyExtraRequirements}
             onTransferToExam={(data) => {
               const fullData = {
                 ...data,

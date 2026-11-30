@@ -85,6 +85,7 @@ interface MatrixDisplayProps {
   onSaveConfig: () => void;
   onEditMatrix?: () => void;
   onUpdateMatrixData?: (updated: MatrixData) => void;
+  onUpdateExtraRequirements?: (newRequirements: string) => void;
 }
 
 export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({ 
@@ -92,14 +93,18 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
   onTransferToExam,
   onSaveConfig,
   onEditMatrix,
-  onUpdateMatrixData
+  onUpdateMatrixData,
+  onUpdateExtraRequirements
 }) => {
   const [currentData, setCurrentData] = useState<MatrixData>(data);
   const [isExporting, setIsExporting] = useState(false);
   const [activeView, setActiveView] = useState<'matrix' | 'specification' | 'both'>('matrix');
+  const [isEditingExtraReq, setIsEditingExtraReq] = useState(false);
+  const [draftExtraReq, setDraftExtraReq] = useState(data.extraRequirements || '');
 
   useEffect(() => {
     setCurrentData(data);
+    setDraftExtraReq(data.extraRequirements || '');
   }, [data]);
 
   const hasEssay = Boolean(
@@ -418,7 +423,7 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 rounded-lg text-xs font-bold transition-colors shadow-xs cursor-pointer"
             >
               <Edit3 className="w-4 h-4 text-indigo-600" />
-              <span>Chỉnh sửa bối cảnh Phần II</span>
+              <span>Chỉnh sửa cấu hình & yêu cầu ma trận</span>
             </button>
           )}
 
@@ -478,6 +483,7 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                 </th>
                 <th colSpan={3} className="border border-black p-2 bg-[#f1f5f9]">Tổng</th>
                 <th rowSpan={3} className="border border-black p-2 w-14 bg-[#f8fafc]">Tổng lệnh</th>
+                <th rowSpan={3} className="border border-black p-2 w-16 bg-[#fefce8] text-amber-950 font-bold" title="Tổng số điểm của từng mục nội dung">Tổng điểm</th>
                 <th rowSpan={3} className="border border-black p-2 w-14 bg-[#f8fafc]" title="Tỉ lệ % theo số điểm">Tỉ lệ % điểm</th>
               </tr>
               <tr className="bg-[#f8fafc] font-bold text-slate-900">
@@ -683,6 +689,9 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                       <td className="border border-black p-1 font-bold bg-[#f8fafc] text-slate-800">
                         {row.total || ''}
                       </td>
+                      <td className="border border-black p-1 font-bold bg-[#fffbeb] text-amber-950">
+                        {rowPoints > 0 ? formatPoint(rowPoints, 'đ') : ''}
+                      </td>
                       <td className="border border-black p-1 font-bold bg-[#f8fafc] text-slate-600">
                         {rowPointsPct}
                       </td>
@@ -735,6 +744,9 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                         <td className="border border-black p-1 text-xs font-black bg-indigo-200 text-indigo-950">
                           {chapSum.total} lệnh
                         </td>
+                        <td className="border border-black p-1 text-xs font-black bg-amber-100 text-amber-950">
+                          {formatPoint(chapPoints, ' điểm')}
+                        </td>
                         <td className="border border-black p-1 text-xs font-black bg-indigo-200 text-indigo-950">
                           {chapPct}
                         </td>
@@ -777,6 +789,7 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                 <td className="border border-black p-1 text-slate-900 font-bold bg-[#f1f5f9]">{currentData.totals.ratio.apply}</td>
 
                 <td className="border border-black p-1 text-sm text-indigo-900 font-bold bg-[#f8fafc]">{currentData.totals.grandTotal}</td>
+                <td className="border border-black p-1 text-sm text-amber-950 font-bold bg-[#fffbeb]">{formatPoint(specData.totals.totalPoints.grandTotal, ' điểm')}</td>
                 <td className="border border-black p-1 text-sm text-indigo-900 font-bold bg-[#f8fafc]">100%</td>
               </tr>
 
@@ -808,7 +821,7 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                 <td className="border border-black p-1 bg-[#eef2ff] text-indigo-950 font-bold">
                   {formatPoint(specData.totals.totalPoints.apply)}
                 </td>
-                <td colSpan={2} className={`border border-black p-1 font-black ${
+                <td colSpan={3} className={`border border-black p-1 font-black ${
                   Math.abs(specData.totals.totalPoints.grandTotal - 10.0) < 0.01 
                     ? 'bg-indigo-100 text-indigo-950' 
                     : 'bg-amber-200 text-amber-950'
@@ -845,18 +858,114 @@ export const MatrixDisplay: React.FC<MatrixDisplayProps> = ({
                 <td className="border border-black p-1 bg-[#eef2ff] text-indigo-950 font-bold">
                   {formatPercent(specData.totals.percentages.apply)}
                 </td>
-                <td colSpan={2} className="border border-black p-1 bg-indigo-100 text-indigo-950 font-black">
+                <td colSpan={3} className="border border-black p-1 bg-indigo-100 text-indigo-950 font-black">
                   100%
                 </td>
               </tr>
             </tfoot>
           </table>
 
-          {currentData.extraRequirements && (
-            <div className="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700">
-              <span className="font-bold">Ghi chú yêu cầu bổ sung:</span> {currentData.extraRequirements}
+          {/* Card: Ghi chú yêu cầu bổ sung & Điều chỉnh tỉ lệ */}
+          <div className="mt-5 p-4 bg-gradient-to-r from-slate-50 via-indigo-50/40 to-amber-50/30 border border-indigo-200 rounded-2xl shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <span className="p-1.5 bg-indigo-100 text-indigo-800 rounded-lg">
+                  <Edit3 className="w-4 h-4" />
+                </span>
+                <div>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-800">
+                    Ghi chú yêu cầu bổ sung & Tỉ lệ điểm
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Bạn có thể chỉnh sửa yêu cầu, tỉ lệ điểm tại đây để hệ thống tự động tái tạo ma trận đạt chuẩn 100%
+                  </p>
+                </div>
+              </div>
+              {!isEditingExtraReq && (
+                <button
+                  type="button"
+                  onClick={() => setIsEditingExtraReq(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Chỉnh sửa ghi chú / tỉ lệ</span>
+                </button>
+              )}
             </div>
-          )}
+
+            {isEditingExtraReq ? (
+              <div className="space-y-2.5 mt-3">
+                <textarea
+                  rows={2}
+                  value={draftExtraReq}
+                  onChange={(e) => setDraftExtraReq(e.target.value)}
+                  placeholder="VD: Biết 40%, Hiểu 30%, Vận dụng 30% (hoặc tỉ lệ 5:3:2, 3:4:3, chú trọng thực tiễn...)"
+                  className="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                />
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-slate-600 font-bold">Tùy chọn nhanh tỉ lệ điểm:</span>
+                  <button
+                    type="button"
+                    onClick={() => setDraftExtraReq('Biết 40%, Hiểu 30%, Vận dụng 30%')}
+                    className="px-2.5 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-900 rounded-lg text-[11px] font-bold transition-colors cursor-pointer border border-indigo-300"
+                  >
+                    4:3:3 (Biết 40% - Hiểu 30% - Vận dụng 30%)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDraftExtraReq('Biết 50%, Hiểu 30%, Vận dụng 20%')}
+                    className="px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 rounded-lg text-[11px] font-bold transition-colors cursor-pointer border border-emerald-300"
+                  >
+                    5:3:2 (Biết 50% - Hiểu 30% - Vận dụng 20%)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDraftExtraReq('Biết 30%, Hiểu 40%, Vận dụng 30%')}
+                    className="px-2.5 py-1 bg-purple-100 hover:bg-purple-200 text-purple-900 rounded-lg text-[11px] font-bold transition-colors cursor-pointer border border-purple-300"
+                  >
+                    3:4:3 (Biết 30% - Hiểu 40% - Vận dụng 30%)
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onUpdateExtraRequirements) {
+                        onUpdateExtraRequirements(draftExtraReq);
+                      } else {
+                        const updated = { ...currentData, extraRequirements: draftExtraReq };
+                        setCurrentData(updated);
+                        if (onUpdateMatrixData) onUpdateMatrixData(updated);
+                      }
+                      setIsEditingExtraReq(false);
+                    }}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Áp dụng & Tái tạo ma trận chuẩn 100%</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftExtraReq(currentData.extraRequirements || '');
+                      setIsEditingExtraReq(false);
+                    }}
+                    className="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-white/80 p-3 rounded-xl border border-indigo-100/80 text-xs text-slate-800 font-medium">
+                {currentData.extraRequirements 
+                  ? <><span className="font-bold text-indigo-900">Yêu cầu hiện tại:</span> {currentData.extraRequirements}</>
+                  : <span className="italic text-slate-500">Chưa có ghi chú yêu cầu riêng (Đang áp dụng mặc định tỉ lệ điểm 40% Biết - 30% Hiểu - 30% Vận dụng). Bấm "Chỉnh sửa ghi chú / tỉ lệ" để tùy chỉnh.</span>}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

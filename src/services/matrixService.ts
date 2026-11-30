@@ -125,11 +125,11 @@ export function parseCognitiveRatioFromExtraReq(extraReq?: string): ParsedCognit
   if (!extraReq || !extraReq.trim()) return null;
   const text = extraReq.trim();
 
-  // Pattern 1: Tìm rõ ràng từ khóa "Biết", "Hiểu", "Vận dụng" với số kèm theo
-  const knowMatch = text.match(/biết\s*[:\s=]*(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?/i) ||
-                    text.match(/(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?\s*biết/i);
-  const understandMatch = text.match(/hiểu\s*[:\s=]*(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?/i) ||
-                          text.match(/(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?\s*hiểu/i);
+  // Pattern 1: Tìm rõ ràng từ khóa "Biết"/"Nhận biết", "Hiểu"/"Thông hiểu", "Vận dụng" với số kèm theo
+  const knowMatch = text.match(/(?:nhận\s*)?biết\s*[:\s=]*(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?/i) ||
+                    text.match(/(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?\s*(?:nhận\s*)?biết/i);
+  const understandMatch = text.match(/(?:thông\s*)?hiểu\s*[:\s=]*(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?/i) ||
+                          text.match(/(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?\s*(?:thông\s*)?hiểu/i);
   const applyMatch = text.match(/vận\s*dụng\s*[:\s=]*(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?/i) ||
                      text.match(/(\d+(?:[.,]\d+)?)\s*(?:%|đ|điểm)?\s*vận\s*dụng/i);
 
@@ -137,56 +137,52 @@ export function parseCognitiveRatioFromExtraReq(extraReq?: string): ParsedCognit
     const k = parseFloat(knowMatch[1].replace(',', '.'));
     const u = parseFloat(understandMatch[1].replace(',', '.'));
     const a = parseFloat(applyMatch[1].replace(',', '.'));
-
     const sum = k + u + a;
-    if (Math.abs(sum - 100) < 1.0) {
+
+    if (sum > 0) {
+      const knowPts = Math.round(((k / sum) * 10.0) * 100) / 100;
+      const understandPts = Math.round(((u / sum) * 10.0) * 100) / 100;
+      const applyPts = Math.round((10.0 - knowPts - understandPts) * 100) / 100;
+
+      const knowPct = Math.round((k / sum) * 100);
+      const understandPct = Math.round((u / sum) * 100);
+      const applyPct = 100 - knowPct - understandPct;
+
       return {
-        knowPct: Math.round(k),
-        understandPct: Math.round(u),
-        applyPct: Math.round(a),
-        knowPts: Math.round(k * 10) / 100,
-        understandPts: Math.round(u * 10) / 100,
-        applyPts: Math.round(a * 10) / 100,
-      };
-    }
-    if (Math.abs(sum - 10) < 0.2) {
-      return {
-        knowPct: Math.round(k * 10),
-        understandPct: Math.round(u * 10),
-        applyPct: Math.round(a * 10),
-        knowPts: k,
-        understandPts: u,
-        applyPts: a,
+        knowPct,
+        understandPct,
+        applyPct,
+        knowPts,
+        understandPts,
+        applyPts
       };
     }
   }
 
-  // Pattern 2: Dạng tỉ lệ 3 số ngăn cách bởi dấu : hoặc - hoặc /
-  const ratioMatch = text.match(/(?:tỉ\s*lệ|tỉ\s*lệ\s*điểm|tỉ\s*lệ\s*%|tỷ\s*lệ)?[:\s]*(\d+)\s*[:\/\-]\s*(\d+)\s*[:\/\-]\s*(\d+)/i);
+  // Pattern 2: Dạng tỉ lệ 3 số ngăn cách bởi dấu : hoặc - hoặc / hoặc khoảng trắng/phẩy (VD: 4:3:3, 5:3:2, 40-30-30, 40% - 30% - 30%)
+  const ratioMatch = text.match(/(?:tỉ\s*lệ|tỉ\s*lệ\s*điểm|tỉ\s*lệ\s*%|tỷ\s*lệ)?[:\s]*(\d+)\s*(?:%|đ)?\s*[:\/\-,\s]+\s*(\d+)\s*(?:%|đ)?\s*[:\/\-,\s]+\s*(\d+)\s*(?:%|đ)?/i);
   if (ratioMatch) {
     const k = parseFloat(ratioMatch[1]);
     const u = parseFloat(ratioMatch[2]);
     const a = parseFloat(ratioMatch[3]);
     const sum = k + u + a;
 
-    if (Math.abs(sum - 100) < 1.0) {
+    if (sum > 0) {
+      const knowPts = Math.round(((k / sum) * 10.0) * 100) / 100;
+      const understandPts = Math.round(((u / sum) * 10.0) * 100) / 100;
+      const applyPts = Math.round((10.0 - knowPts - understandPts) * 100) / 100;
+
+      const knowPct = Math.round((k / sum) * 100);
+      const understandPct = Math.round((u / sum) * 100);
+      const applyPct = 100 - knowPct - understandPct;
+
       return {
-        knowPct: Math.round(k),
-        understandPct: Math.round(u),
-        applyPct: Math.round(a),
-        knowPts: Math.round(k * 10) / 100,
-        understandPts: Math.round(u * 10) / 100,
-        applyPts: Math.round(a * 10) / 100,
-      };
-    }
-    if (Math.abs(sum - 10) < 0.2) {
-      return {
-        knowPct: Math.round(k * 10),
-        understandPct: Math.round(u * 10),
-        applyPct: Math.round(a * 10),
-        knowPts: k,
-        understandPts: u,
-        applyPts: a,
+        knowPct,
+        understandPct,
+        applyPct,
+        knowPts,
+        understandPts,
+        applyPts
       };
     }
   }
@@ -206,59 +202,62 @@ function solveCognitiveDistribution1011(targetK_pts: number, targetU_pts: number
   };
   let minDiff = 999999;
 
+  // P4 có 3 câu tự luận (mỗi câu 1.0 điểm) = 3.0 điểm
   for (let k4 = 0; k4 <= 3; k4++) {
     for (let u4 = 0; u4 <= 3 - k4; u4++) {
       const a4 = 3 - k4 - u4;
 
-      const p2Options = [
-        { know: 2, understand: 2, apply: 0 },
-        { know: 1, understand: 2, apply: 1 },
-        { know: 3, understand: 1, apply: 0 },
-        { know: 1, understand: 3, apply: 0 },
-        { know: 2, understand: 1, apply: 1 },
-        { know: 0, understand: 2, apply: 2 }
-      ];
+      // P2 có 2 câu, mỗi câu 4 lệnh (mỗi lệnh 0.25đ) = 8 lệnh = 2.0 điểm
+      for (let k2q = 0; k2q <= 4; k2q++) {
+        for (let u2q = 0; u2q <= 4 - k2q; u2q++) {
+          const a2q = 4 - k2q - u2q;
+          const k2 = k2q * 2;
+          const u2 = u2q * 2;
+          const a2 = a2q * 2;
 
-      for (const p2q of p2Options) {
-        const k2 = p2q.know * 2;
-        const u2 = p2q.understand * 2;
-        const a2 = p2q.apply * 2;
+          // P3 có 4 lệnh trả lời ngắn (mỗi lệnh 0.5 điểm) = 2.0 điểm
+          for (let k3 = 0; k3 <= 2; k3++) {
+            for (let u3 = 0; u3 <= 4 - k3; u3++) {
+              const a3 = 4 - k3 - u3;
 
-        const p3Options = [
-          { know: 0, understand: 0, apply: 4 },
-          { know: 0, understand: 1, apply: 3 },
-          { know: 0, understand: 2, apply: 2 },
-          { know: 0, understand: 3, apply: 1 }
-        ];
+              const otherK_pts = (k2 * 0.25) + (k3 * 0.5) + (k4 * 1.0);
+              const otherU_pts = (u2 * 0.25) + (u3 * 0.5) + (u4 * 1.0);
+              const otherA_pts = (a2 * 0.25) + (a3 * 0.5) + (a4 * 1.0);
 
-        for (const p3 of p3Options) {
-          const otherK_pts = (k2 * 0.25) + (p3.know * 0.5) + (k4 * 1.0);
-          const otherU_pts = (u2 * 0.25) + (p3.understand * 0.5) + (u4 * 1.0);
-          const otherA_pts = (a2 * 0.25) + (p3.apply * 0.5) + (a4 * 1.0);
+              const remK_pts = targetK_pts - otherK_pts;
+              const remU_pts = targetU_pts - otherU_pts;
+              const remA_pts = targetA_pts - otherA_pts;
 
-          const remK_pts = targetK_pts - otherK_pts;
-          const remU_pts = targetU_pts - otherU_pts;
-          const remA_pts = targetA_pts - otherA_pts;
+              const k1 = Math.round(remK_pts / 0.25);
+              const u1 = Math.round(remU_pts / 0.25);
+              const a1 = Math.round(remA_pts / 0.25);
 
-          const k1 = Math.round(remK_pts / 0.25);
-          const u1 = Math.round(remU_pts / 0.25);
-          const a1 = Math.round(remA_pts / 0.25);
+              if (k1 >= 0 && u1 >= 0 && a1 >= 0 && (k1 + u1 + a1 === 12)) {
+                const actK = otherK_pts + k1 * 0.25;
+                const actU = otherU_pts + u1 * 0.25;
+                const actA = otherA_pts + a1 * 0.25;
+                const diff = Math.abs(actK - targetK_pts) + Math.abs(actU - targetU_pts) + Math.abs(actA - targetA_pts);
 
-          if (k1 >= 0 && u1 >= 0 && a1 >= 0 && (k1 + u1 + a1 === 12)) {
-            const actK = otherK_pts + k1 * 0.25;
-            const actU = otherU_pts + u1 * 0.25;
-            const actA = otherA_pts + a1 * 0.25;
-            const diff = Math.abs(actK - targetK_pts) + Math.abs(actU - targetU_pts) + Math.abs(actA - targetA_pts);
+                // Ưu tiên sư phạm: P4 có Vận dụng, P3 nghiêng Vận dụng, P2 cân bằng
+                let pScore = 0;
+                if (a4 === 0) pScore += 10;
+                if (k3 > 0) pScore += k3 * 5;
+                if (k2q === 2 && u2q === 2 && a2q === 0) pScore -= 2;
+                else if (k2q === 1 && u2q === 2 && a2q === 1) pScore -= 1;
 
-            if (diff < minDiff) {
-              minDiff = diff;
-              best = {
-                p1: { know: k1, understand: u1, apply: a1 },
-                p2PerQuestion: p2q,
-                p3,
-                p4: { know: k4, understand: u4, apply: a4 }
-              };
-              if (diff < 0.001) return best;
+                const score = diff * 1000 + pScore;
+
+                if (score < minDiff) {
+                  minDiff = score;
+                  best = {
+                    p1: { know: k1, understand: u1, apply: a1 },
+                    p2PerQuestion: { know: k2q, understand: u2q, apply: a2q },
+                    p3: { know: k3, understand: u3, apply: a3 },
+                    p4: { know: k4, understand: u4, apply: a4 }
+                  };
+                  if (diff < 0.0001 && pScore <= 0) return best;
+                }
+              }
             }
           }
         }
@@ -279,51 +278,53 @@ function solveCognitiveDistribution12(targetK_pts: number, targetU_pts: number, 
   };
   let minDiff = 999999;
 
-  const p3Options = [
-    { know: 0, understand: 0, apply: 6 },
-    { know: 0, understand: 1, apply: 5 },
-    { know: 0, understand: 2, apply: 4 }
-  ];
+  // P2: 4 câu, mỗi câu 4 lệnh = 16 lệnh (mỗi lệnh 0.25đ) = 4.0 điểm
+  for (let k2q = 0; k2q <= 4; k2q++) {
+    for (let u2q = 0; u2q <= 4 - k2q; u2q++) {
+      const a2q = 4 - k2q - u2q;
+      const k2 = k2q * 4;
+      const u2 = u2q * 4;
+      const a2 = a2q * 4;
 
-  for (let k2 = 0; k2 <= 12; k2++) {
-    for (let u2 = 0; u2 <= 16 - k2; u2++) {
-      const a2 = 16 - k2 - u2;
-      if (a2 < 0) continue;
+      // P3: 6 lệnh trả lời ngắn (mỗi lệnh 0.25đ) = 1.5 điểm
+      for (let k3 = 0; k3 <= 2; k3++) {
+        for (let u3 = 0; u3 <= 6 - k3; u3++) {
+          const a3 = 6 - k3 - u3;
 
-      for (const p3 of p3Options) {
-        const otherK_pts = (k2 * 0.25) + (p3.know * 0.25);
-        const otherU_pts = (u2 * 0.25) + (p3.understand * 0.25);
-        const otherA_pts = (a2 * 0.25) + (p3.apply * 0.25);
+          const otherK_pts = (k2 * 0.25) + (k3 * 0.25);
+          const otherU_pts = (u2 * 0.25) + (u3 * 0.25);
+          const otherA_pts = (a2 * 0.25) + (a3 * 0.25);
 
-        const remK_pts = targetK_pts - otherK_pts;
-        const remU_pts = targetU_pts - otherU_pts;
-        const remA_pts = targetA_pts - otherA_pts;
+          const remK_pts = targetK_pts - otherK_pts;
+          const remU_pts = targetU_pts - otherU_pts;
+          const remA_pts = targetA_pts - otherA_pts;
 
-        const k1 = Math.round(remK_pts / 0.25);
-        const u1 = Math.round(remU_pts / 0.25);
-        const a1 = Math.round(remA_pts / 0.25);
+          const k1 = Math.round(remK_pts / 0.25);
+          const u1 = Math.round(remU_pts / 0.25);
+          const a1 = Math.round(remA_pts / 0.25);
 
-        if (k1 >= 0 && u1 >= 0 && a1 >= 0 && (k1 + u1 + a1 === 18)) {
-          const actK = otherK_pts + k1 * 0.25;
-          const actU = otherU_pts + u1 * 0.25;
-          const actA = otherA_pts + a1 * 0.25;
-          const diff = Math.abs(actK - targetK_pts) + Math.abs(actU - targetU_pts) + Math.abs(actA - targetA_pts);
+          if (k1 >= 0 && u1 >= 0 && a1 >= 0 && (k1 + u1 + a1 === 18)) {
+            const actK = otherK_pts + k1 * 0.25;
+            const actU = otherU_pts + u1 * 0.25;
+            const actA = otherA_pts + a1 * 0.25;
+            const diff = Math.abs(actK - targetK_pts) + Math.abs(actU - targetU_pts) + Math.abs(actA - targetA_pts);
 
-          const p2DistScore = Math.abs(k2 - 4) + Math.abs(u2 - 8) + Math.abs(a2 - 4);
-          const score = diff * 1000 + p2DistScore;
+            let pScore = 0;
+            if (k3 > 0) pScore += k3 * 5;
+            if (k2q === 1 && u2q === 2 && a2q === 1) pScore -= 3;
+            else if (k2q === 2 && u2q === 2 && a2q === 0) pScore -= 2;
 
-          if (score < minDiff) {
-            minDiff = score;
-            const k2q = Math.round(k2 / 4);
-            const a2q = Math.round(a2 / 4);
-            const u2q = 4 - k2q - a2q;
+            const score = diff * 1000 + pScore;
 
-            best = {
-              p1: { know: k1, understand: u1, apply: a1 },
-              p2PerQuestion: { know: k2q, understand: u2q, apply: a2q },
-              p3
-            };
-            if (diff < 0.001 && p2DistScore === 0) return best;
+            if (score < minDiff) {
+              minDiff = score;
+              best = {
+                p1: { know: k1, understand: u1, apply: a1 },
+                p2PerQuestion: { know: k2q, understand: u2q, apply: a2q },
+                p3: { know: k3, understand: u3, apply: a3 }
+              };
+              if (diff < 0.0001 && pScore < 0) return best;
+            }
           }
         }
       }
@@ -801,7 +802,7 @@ export const generateMatrix = (
 
   const grandTotal = (sumP1.know + sumP1.understand + sumP1.apply) +
                      (sumP2.know + sumP2.understand + sumP2.apply) +
-                     (sumP3.apply) +
+                     (sumP3.know + sumP3.understand + sumP3.apply) +
                      ((sumP4?.know || 0) + (sumP4?.understand || 0) + (sumP4?.apply || 0));
 
   return {
